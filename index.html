@@ -1,0 +1,2232 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalono</title>
+<meta name="description" content="Kalono: dein persönlicher Ernährungs-Tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kalono">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F2F4EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1411" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: Handy-App mit Kopfzeile, einer scrollenden Ansicht und fester Leiste mit fünf Bereichen. Kräutergrün als Akzent, Makros in eigenen Farben, Diagramme in einem eigenen Grünton. */
+:root{
+  --bg:#F2F4EF; --surface:#FFFFFF; --sunk:#E8ECE5; --ink:#17201B; --muted:#5D6A62; --line:#D9E0D7;
+  --accent:#2E6A4E; --accent-ink:#FFFFFF; --accent-soft:#DCEBE1;
+  --prot:#3467CF; --carb:#C98A12; --fat:#C9475F; --warn:#B4531C; --good:#2E7D4F; --flame:#D9731A;
+  --series:#1E7D52; --series-dim:#7F9A8A;
+  --me:#2E6A4E; --me-ink:#FFFFFF;
+  --font-display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body:Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1411; --surface:#18201B; --sunk:#202A24; --ink:#E7EEE9; --muted:#98A69D; --line:#2B362F;
+  --accent:#72C69C; --accent-ink:#0C1A12; --accent-soft:#1F3A2C;
+  --prot:#7EA4F2; --carb:#EDBA52; --fat:#EF8498; --warn:#F0965E; --good:#72C69C; --flame:#F2994A;
+  --series:#4FB585; --series-dim:#66766D; --me:#2C5A43; --me-ink:#E7EEE9; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1411; --surface:#18201B; --sunk:#202A24; --ink:#E7EEE9; --muted:#98A69D; --line:#2B362F;
+  --accent:#72C69C; --accent-ink:#0C1A12; --accent-soft:#1F3A2C;
+  --prot:#7EA4F2; --carb:#EDBA52; --fat:#EF8498; --warn:#F0965E; --good:#72C69C; --flame:#F2994A;
+  --series:#4FB585; --series-dim:#66766D; --me:#2C5A43; --me-ink:#E7EEE9; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;color-scheme:light}
+body{margin:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+img{max-width:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:1.75rem;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.3rem;font-weight:700}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 130px;display:flex;flex-direction:column;gap:18px}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrapit{flex-wrap:wrap}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.stack{display:flex;flex-direction:column;gap:10px}
+button,.btn{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:11px 16px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+button svg{width:18px;height:18px;flex:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,.drop:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ghost{background:transparent}
+.block{width:100%}
+.sm{padding:7px 12px;font-size:.85rem;border-radius:10px}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:70px}
+label.field{display:flex;flex-direction:column;gap:4px;font-size:.85rem;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 12px;border-radius:999px;font-size:.85rem;font-weight:600;background:var(--sunk);border:1px solid var(--line);color:var(--ink)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent)}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--sunk);white-space:nowrap}
+
+/* Kopf */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-family:var(--font-display);font-weight:800;font-size:1.2rem;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand svg{width:26px;height:26px;color:var(--accent)}
+.streak{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:.9rem}
+.streak svg{width:18px;height:18px;color:var(--flame)}
+.streak.off svg{color:var(--muted)}
+.subnav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.daynav{display:flex;align-items:center;gap:4px}
+.daynav button{padding:6px 11px;border-radius:10px}
+.back{align-self:flex-start;padding:6px 12px 6px 8px}
+
+/* Tagesübersicht */
+.summary{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center}
+@media (max-width:400px){.summary{grid-template-columns:1fr;justify-items:center}}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring .big{font-family:var(--font-display);font-size:1.9rem;font-weight:800;line-height:1}
+.macros{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0}
+.macro .bar{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;margin-top:4px}
+.macro .bar i{display:block;height:100%;border-radius:99px}
+.macro .head{display:flex;justify-content:space-between;font-size:.88rem;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+.meal{display:flex;flex-direction:column}
+.meal+.meal{margin-top:10px}
+.meal-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.entry{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line)}
+.entry:last-child{border-bottom:0}
+.entry-main{flex:1;min-width:0;display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left;background:transparent;border:0;border-radius:8px;padding:10px 4px;font-weight:400}
+.entry-main:hover{background:var(--sunk)}
+.entry .name{font-weight:600;overflow-wrap:anywhere}
+.entry .meta{font-size:.8rem;color:var(--muted)}
+.entry .kcal{font-weight:700;white-space:nowrap}
+.editor{background:var(--sunk);border-radius:12px;padding:12px;margin:4px 0 10px;display:flex;flex-direction:column;gap:10px}
+.editor input{background:var(--surface)}
+.icon-btn{padding:6px 9px;border-radius:9px;background:transparent;border-color:transparent;color:var(--muted)}
+.icon-btn:hover{background:var(--sunk)}
+.icon-btn.on{color:var(--flame)}
+.pfc{display:flex;gap:10px;font-size:.8rem;flex-wrap:wrap}
+.pfc span{white-space:nowrap}
+.p{color:var(--prot)} .c{color:var(--carb)} .f{color:var(--fat)}
+.cta{justify-content:space-between;text-align:left;padding:14px 16px}
+.cta small{display:block;font-weight:400;color:var(--muted)}
+.cta svg{width:22px;height:22px;color:var(--accent)}
+
+/* Erfassen */
+.seg{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:4px;background:var(--sunk);border-radius:12px;padding:4px}
+.seg button{border:0;background:transparent;padding:9px 4px;border-radius:9px;font-size:.88rem}
+.seg button.on{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.drop{border:2px dashed var(--line);border-radius:var(--r);padding:24px 16px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;cursor:pointer;background:var(--surface);position:relative}
+.drop:hover{border-color:var(--accent)}
+.drop svg{width:40px;height:40px;color:var(--accent)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.preview{width:100%;max-height:300px;object-fit:cover;border-radius:12px;display:block}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 92px auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item input.g{text-align:right;padding:8px}
+.unit{display:flex;align-items:center;gap:8px}
+.unit span{font-weight:600;color:var(--muted)}
+.result-list{display:flex;flex-direction:column;gap:2px}
+.food{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;background:transparent;border:1px solid transparent;width:100%;text-align:left;font-weight:500}
+.food:hover{background:var(--sunk)}
+.food .k{color:var(--muted);font-size:.82rem;white-space:nowrap}
+.listrow{display:flex;align-items:center;gap:2px}
+.listrow .food{flex:1;min-width:0}
+.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:6px;gap:10px}
+.note{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:.9rem}
+.warn{color:var(--warn)}
+.spinner{width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;display:inline-block;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bigin{font-size:1.4rem;font-family:var(--font-display);font-weight:700;padding:12px 14px}
+
+/* Fortschritt */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--sunk);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .v{font-size:1.3rem;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.stat .s{font-size:.78rem;color:var(--muted)}
+.chart{position:relative;width:100%;min-height:120px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--font-body)}
+.chart:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:8px}
+.tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.8rem;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.16);white-space:nowrap;z-index:3;display:flex;flex-direction:column;gap:2px}
+.tip strong{font-size:1rem;color:var(--ink)}
+.tip .key{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.k-dot{width:8px;height:8px;border-radius:50%;background:var(--series-dim);display:inline-block}
+.k-line{width:16px;height:2px;border-radius:2px;background:var(--series);display:inline-block}
+.k-bar{width:10px;height:10px;border-radius:2px;background:var(--series);display:inline-block}
+.k-tick{width:14px;height:2px;background:var(--ink);display:inline-block}
+.scroll-x{overflow-x:auto}
+table.data{width:100%;border-collapse:collapse;font-size:.88rem}
+table.data th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.data td{padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
+table.data tr:last-child td{border-bottom:0}
+table.data .r{text-align:right}
+details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";font-weight:700;color:var(--muted);font-size:1.1rem}
+details[open]>summary::after{content:"–"}
+.status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.status i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.photo-grid button{padding:0;border:0;background:var(--sunk);border-radius:10px;overflow:hidden;position:relative;aspect-ratio:3/4;display:block;max-width:100%}
+.photo-grid img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-grid span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:.7rem;padding:2px 6px;border-radius:6px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.compare figure{margin:0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.compare img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--sunk);display:block}
+.overlay{position:fixed;inset:0;background:rgba(8,12,10,.88);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.overlay img{max-height:70vh;max-width:100%;border-radius:12px}
+.overlay .bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wk7 button{padding:10px 0;font-size:.85rem;border-radius:10px}
+.wk7 button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* Coach */
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;line-height:1.5;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:6px}
+.msg.me{align-self:flex-end;background:var(--me);color:var(--me-ink);border-bottom-right-radius:6px}
+.msg.ai{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg ul,.msg ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+.msg .md-h{font-weight:700}
+.composer{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{min-height:48px;max-height:160px}
+.recipe{display:flex;flex-direction:column;gap:10px}
+.recipe ol,.recipe ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.check{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.check:last-child{border-bottom:0}
+.check input{width:20px;height:20px;flex:none;accent-color:var(--accent);padding:0}
+.check .nm{flex:1;min-width:0}
+.check.done .nm{text-decoration:line-through;color:var(--muted)}
+.plan-day{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.plan-day:last-child{border-bottom:0}
+.plan-meal{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;font-size:.9rem;align-items:baseline}
+.plan-meal button{padding:0;border:0;background:transparent;justify-content:flex-start;text-align:left;font-weight:500;overflow-wrap:anywhere;border-radius:4px}
+.plan-meal button:hover{text-decoration:underline}
+
+/* Quiz */
+.quiz{display:flex;flex-direction:column;gap:18px}
+.progress{height:6px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{justify-content:flex-start;text-align:left;padding:14px 16px;flex-direction:column;align-items:flex-start;gap:2px}
+.opt small{font-weight:400;color:var(--muted)}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.hero-num{font-family:var(--font-display);font-size:3rem;font-weight:800;line-height:1;letter-spacing:-.02em}
+.targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.targets div{background:var(--sunk);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.targets b{font-family:var(--font-display);font-size:1.3rem}
+.explain{display:flex;flex-direction:column;gap:8px;font-size:.9rem;padding-left:18px;margin:0}
+
+/* Navigation */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
+nav.tabs .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:560px}
+nav.tabs button{border:0;border-radius:0;background:transparent;flex-direction:column;gap:2px;padding:9px 2px 10px;font-size:.72rem;color:var(--muted);font-weight:600}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--accent)}
+nav.tabs .add svg{width:46px;height:46px;margin-top:-24px;background:var(--accent);color:var(--accent-ink);border-radius:50%;padding:11px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;display:flex;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px)}
+.toast button{background:transparent;color:inherit;border-color:currentColor;padding:4px 10px}
+.key-field{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem}
+.install-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="app"><div class="wrap"><div class="top"><div class="brand">Kalono</div></div><div class="card"><div class="row"><span class="spinner"></span><span>Lade deine Daten …</span></div><p class="muted small">Kalono berechnet deinen Bedarf, analysiert Fotos deiner Mahlzeiten, liest Barcodes, zeigt deinen Fortschritt und hat einen Ernährungscoach eingebaut.</p></div></div></div>
+<nav class="tabs" id="tabs" hidden></nav>
+
+<script src="vendor/anthropic-sdk.js"></script>
+<script>
+"use strict";
+/* ================= Hilfsfunktionen ================= */
+const $app = document.getElementById("app");
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (v==null || v===false) continue;
+    if (k==="class") el.className=v;
+    else if (k==="text") el.textContent=v;
+    else if (k==="style") el.setAttribute("style",v);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2),v);
+    else if (k==="value") el.value=v;
+    else if (k==="checked") el.checked=!!v;
+    else el.setAttribute(k, v===true?"":v);
+  }
+  for (const c of kids.flat(9)){ if (c==null||c===false) continue; el.append(c instanceof Node?c:String(c)); }
+  return el;
+}
+const NS = "http://www.w3.org/2000/svg";
+function s(tag, attrs, ...kids){
+  const el = document.createElementNS(NS, tag);
+  for (const [k,v] of Object.entries(attrs||{})) if (v!=null) el.setAttribute(k, v);
+  for (const c of kids.flat()) if (c!=null) el.append(c instanceof Node?c:document.createTextNode(String(c)));
+  return el;
+}
+function put(el, ...kids){ el.append(...kids.flat(9).filter(k=>k!=null && k!==false)); return el; }
+function svg(markup){ const t=document.createElement("template"); t.innerHTML=markup.trim(); return t.content.firstChild; } // nur für feste Icons
+const fmt = (n,d=0)=> (Math.round((+n||0)*10**d)/10**d).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const r1 = n=> Math.round((+n||0)*10)/10;
+const uid = ()=> Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const num = v => Math.max(0, +v || 0);
+const parseNum = v => { const n = parseFloat(String(v??"").replace(",",".").trim()); return Number.isFinite(n) ? n : NaN; };
+const clamp = (v,a,b)=> Math.min(b, Math.max(a, v));
+const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0;
+const signed = (n,d=1)=> (n>0?"+":n<0?"−":"±")+fmt(Math.abs(n),d);
+const dayKey = d=> d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+const keyToDate = k=> new Date(+k.slice(0,4), +k.slice(4,6)-1, +k.slice(6,8));
+const addDays = (d,n)=>{ const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+const todayKey = ()=> dayKey(new Date());
+const wdIdx = d=> (d.getDay()+6)%7;
+const daysBetween = (ka,kb)=> Math.round((keyToDate(kb)-keyToDate(ka))/864e5);
+const fmtDate = (k,o={day:"numeric",month:"short"})=> keyToDate(k).toLocaleDateString("de-DE",o);
+const DAYS_SHORT=["Mo","Di","Mi","Do","Fr","Sa","So"], DAYS_LONG=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+function isoWeek(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-day); const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y0)/864e5+1)/7); }
+const ICON = {
+  logo:`<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12.5" stroke="currentColor" stroke-width="2.5" opacity=".28"/><path d="M16 3.5A12.5 12.5 0 1 1 3.5 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="4.5" fill="currentColor"/></svg>`,
+  today:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9h-9z" fill="currentColor" stroke="none"/></svg>`,
+  progress:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M4 15l5-5 4 3 7-7"/><path d="M15 6h5v5"/></svg>`,
+  plus:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  coach:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  user:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" stroke-linecap="round"/></svg>`,
+  camera:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>`,
+  barcode:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M16.5 6v12M20 6v12"/></svg>`,
+  x:`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  flame:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2.1c.5 3-1 5-2.6 6.8-1.5 1.7-3.1 3.5-3.1 6.2a4.5 4.5 0 0 0 9 .2c0-1.6-.6-2.8-1.5-3.9-.3 1.2-1 2.1-2 2.6.5-3.2-.1-6.6-1.6-10.1-.1-.3.2-.5.4-.4.5.2.9.4 1.4.6zM12 22c-4.4 0-7.5-3.1-7.5-7 0-3.4 1.8-5.5 3.6-7.4C9.7 5.8 11 4.3 10.7 1.3c0-.5.5-.8.9-.6 4.3 2.4 7.1 6.4 7.7 9.1.5 1.3.8 2.7.8 4.6 0 4.4-3.5 7.6-8.1 7.6z"/></svg>`,
+  star:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>`,
+  starOn:`<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>`,
+  bookmark:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`,
+  back:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>`,
+  send:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`,
+  stop:`<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`,
+  edit:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`,
+  spark:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg>`,
+  cart:`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>`
+};
+
+/* ================= Speicher: IndexedDB auf diesem Gerät ================= */
+const IDB = {
+  db:null,
+  open(){
+    return this.db || (this.db = new Promise((res,rej)=>{
+      const r = indexedDB.open("kalono", 1);
+      r.onupgradeneeded = ()=>{ const d = r.result; if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv"); if (!d.objectStoreNames.contains("blobs")) d.createObjectStore("blobs"); };
+      r.onsuccess = ()=>res(r.result); r.onerror = ()=>{ this.db=null; rej(r.error); };
+    }));
+  },
+  async tx(store, mode, fn){
+    const d = await this.open();
+    return new Promise((res,rej)=>{
+      const t = d.transaction(store, mode), req = fn(t.objectStore(store));
+      t.oncomplete = ()=>res(req ? req.result : undefined);
+      t.onerror = ()=>rej(t.error); t.onabort = ()=>rej(t.error);
+    });
+  },
+  get(store,k){ return this.tx(store,"readonly",st=>st.get(k)); },
+  put(store,k,v){ return this.tx(store,"readwrite",st=>st.put(v,k)); },
+  del(store,k){ return this.tx(store,"readwrite",st=>st.delete(k)); },
+  keys(store){ return this.tx(store,"readonly",st=>st.getAllKeys()); },
+  clear(store){ return this.tx(store,"readwrite",st=>st.clear()); }
+};
+const Store = {
+  mode:"device", chains:{},
+  async get(k){ const v = await IDB.get("kv", k); return v==null ? null : JSON.parse(JSON.stringify(v)); },
+  soft(k){ return this.get(k).catch(()=>null); },
+  set(k,v){
+    const body = JSON.parse(JSON.stringify(v));
+    const p = (this.chains[k]||Promise.resolve()).then(()=>IDB.put("kv", k, body)).catch(()=>toast("Speichern fehlgeschlagen. Ist der Speicher deines Handys voll?"));
+    this.chains[k]=p; return p;
+  }
+};
+const saveList = (k, arr)=> Store.set(k, {items:arr});
+
+/* ================= KI: Claude über die Anthropic-API (eigener Schlüssel) ================= */
+const MODELS = [["claude-opus-5-5","Claude Opus 5.5","Beste Qualität (Standard)"],["claude-sonnet-5-5","Claude Sonnet 5.5","Schneller und günstiger"],["claude-haiku-5-5","Claude Haiku 5.5","Am schnellsten und günstigsten"]];
+const DEFAULT_MODEL = "claude-opus-5-5";
+const EFFORT = {quick:"low", default:"medium", complex:"high"};
+let Sample = null, canImages = false;
+const blobToB64 = b => new Promise((res,rej)=>{ const r = new FileReader(); r.onload = ()=>res(String(r.result).split(",")[1]); r.onerror = ()=>rej(r.error); r.readAsDataURL(b); });
+function parseJsonLoose(t){
+  const tryP = x=>{ try{ return JSON.parse(x); }catch(e){ return undefined; } };
+  let v = tryP(String(t).trim()); if (v!==undefined) return v;
+  const m = String(t).match(/```(?:json)?\s*([\s\S]*?)```/); if (m){ v = tryP(m[1].trim()); if (v!==undefined) return v; }
+  const a = String(t).search(/[\[{]/), b = Math.max(String(t).lastIndexOf("}"), String(t).lastIndexOf("]"));
+  if (a>=0 && b>a){ v = tryP(String(t).slice(a,b+1)); if (v!==undefined) return v; }
+  return undefined;
+}
+function mapErr(e, partial){
+  const A = window.Anthropic;
+  let out;
+  if (e && typeof e.code==="string" && !(A && e instanceof A.APIError)) out = e;
+  else if (A && e instanceof A.APIUserAbortError) out = {code:"cancelled"};
+  else if (A && e instanceof A.APIConnectionError) out = {code:"network", message:e.message};
+  else if (A && (e instanceof A.AuthenticationError || e instanceof A.PermissionDeniedError)) out = {code:"auth", message:e.message};
+  else if (A && e instanceof A.RateLimitError) out = {code:"rate_limited", message:e.message};
+  else if (A && e instanceof A.BadRequestError) out = {code:"bad_request", message:e.error?.error?.message || e.message};
+  else if (A && e instanceof A.APIError) out = {code: (e.status===529 || e.status>=500) ? "overloaded" : "upstream_error", message:e.message};
+  else if (e?.name==="AbortError") out = {code:"cancelled"};
+  else out = {code:"upstream_error", message:e?.message || String(e)};
+  if (partial) out.text = partial;
+  return out;
+}
+function makeSample(apiKey, model){
+  const client = new window.Anthropic({apiKey, dangerouslyAllowBrowser:true, maxRetries:2});
+  async function run(input, opts={}){
+    const turns = typeof input==="string" ? [{role:"user", content:input}] : input.map(m=>({role:m.role, content:String(m.content)}));
+    const messages = [];
+    for (const t of turns){ const last = messages[messages.length-1]; if (last && last.role===t.role) last.content += "\n\n"+t.content; else messages.push({...t}); }
+    if (opts.jsonOut){ messages[messages.length-1].content += "\n\nDeine Antwort wird maschinell gelesen: Gib ausschließlich das JSON aus, ohne Codeblock und ohne Text davor oder danach."; }
+    if (opts.images){
+      const imgs = Array.isArray(opts.images) ? opts.images : [...(opts.images.length!=null ? opts.images : [opts.images])];
+      const blocks = await Promise.all(imgs.map(async b=>({type:"image", source:{type:"base64", media_type:(b.type&&b.type.startsWith("image/"))?b.type:"image/jpeg", data:await blobToB64(b)}})));
+      const last = messages[messages.length-1]; last.content = [...blocks, {type:"text", text:last.content}];
+    }
+    const params = {model, max_tokens:64000, output_config:{effort:EFFORT[opts.modelTier||"default"]||"medium"}, messages};
+    if (!model.startsWith("claude-haiku")){ params.betas = ["server-side-fallback-2026-07-01"]; params.fallbacks = "default"; }
+    let acc = "";
+    try{
+      const stream = client.beta.messages.stream(params, opts.signal ? {signal:opts.signal} : undefined);
+      stream.on("text", delta=>{ acc += delta; if (opts.onText) opts.onText({text:acc, delta}); });
+      const msg = await stream.finalMessage();
+      if (msg.stop_reason==="refusal") throw {code:"refusal", message:msg.stop_details?.explanation || "Anfrage abgelehnt"};
+      const text = msg.content.filter(b=>b.type==="text").map(b=>b.text).join("");
+      return {text, truncated: msg.stop_reason==="max_tokens"};
+    }catch(e){ throw mapErr(e, acc); }
+  }
+  run.json = async (input, opts={})=>{
+    const r = await run(input, {...opts, jsonOut:true});
+    const v = parseJsonLoose(r.text);
+    if (v===undefined || r.truncated) throw {code:"invalid_json", message:"Antwort war kein gültiges JSON", text:r.text};
+    return v;
+  };
+  run.limits = async ()=>({images:{maxCount:5, mediaTypes:["image/jpeg","image/png","image/webp","image/gif"]}});
+  return run;
+}
+function configureAI(){
+  const st = S.settings || {};
+  if (st.apiKey && window.Anthropic){ Sample = makeSample(st.apiKey, st.model || DEFAULT_MODEL); canImages = true; }
+  else { Sample = null; canImages = false; }
+}
+async function initCaps(){
+  S.settings = (await Store.soft("settings")) || {};
+  configureAI();
+  try{ await navigator.storage?.persist?.(); }catch(e){}
+}
+/* ================= Fotos: lokal in IndexedDB ================= */
+const photoURLs = new Map();
+const photoSrc = id => photoURLs.get(id) || "";
+const Assets = {
+  async upload(blob){ const id = uid(); const buf = await blob.arrayBuffer(); await IDB.put("blobs", id, {type:blob.type||"image/jpeg", buf}); photoURLs.set(id, URL.createObjectURL(blob)); return {id}; },
+  async delete(id){ await IDB.del("blobs", id); const u = photoURLs.get(id); if (u) URL.revokeObjectURL(u); photoURLs.delete(id); return {deleted:true}; }
+};
+async function loadPhotoURLs(){
+  for (const p of S.photos){
+    if (photoURLs.has(p.id)) continue;
+    const rec = await IDB.get("blobs", p.id).catch(()=>null);
+    if (rec?.buf) photoURLs.set(p.id, URL.createObjectURL(new Blob([rec.buf], {type:rec.type||"image/jpeg"})));
+  }
+}
+function aiError(e){
+  const c = e?.code;
+  if (c==="auth") return "Dein API-Schlüssel wurde nicht akzeptiert. Prüfe ihn unter Profil → KI-Einstellungen.";
+  if (c==="network") return "Keine Verbindung. Die KI-Funktionen brauchen Internet, alles andere funktioniert auch offline.";
+  if (c==="overloaded") return "Claude ist gerade überlastet. Versuch es in ein paar Sekunden noch einmal.";
+  if (c==="refusal") return "Claude hat diese Anfrage abgelehnt. Formuliere sie bitte anders.";
+  if (c==="bad_request") return "Die Anfrage wurde abgelehnt: "+(e?.message||"unbekannter Grund")+". Prüfe dein Guthaben und den API-Schlüssel.";
+  if (c==="rate_limited") return "Gerade zu viele Anfragen. Warte einen Moment und versuch es dann noch einmal.";
+  if (c==="image_rejected") return "Das Bild konnte nicht gelesen werden. Versuch ein anderes Foto (JPG oder PNG).";
+  if (c==="invalid_json") return "Die Antwort kam unvollständig an. Bitte noch einmal versuchen.";
+  if (c==="cancelled") return "Abgebrochen.";
+  return "Claude hat nicht geantwortet ("+(e?.message||"unbekannter Fehler")+"). Bitte noch einmal versuchen.";
+}
+async function toJpeg(file, max=1568){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = new Image();
+    await new Promise((res,rej)=>{ img.onload=res; img.onerror=rej; img.src=url; });
+    const sc = Math.min(1, max/Math.max(img.naturalWidth,img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth*sc); c.height = Math.round(img.naturalHeight*sc);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(r,"image/jpeg",0.86));
+  } finally { setTimeout(()=>URL.revokeObjectURL(url), 2000); }
+}
+function cleanPer100(o){ return {kcal:r1(num(o?.kcal)), p:r1(num(o?.protein ?? o?.p)), c:r1(num(o?.carbs ?? o?.c)), f:r1(num(o?.fat ?? o?.f))}; }
+function per100From(v, grams){ const g=num(grams); return g ? {kcal:r1(num(v.kcal)/g*100), p:r1(num(v.p ?? v.protein)/g*100), c:r1(num(v.c ?? v.carbs)/g*100), f:r1(num(v.f ?? v.fat)/g*100)} : {kcal:0,p:0,c:0,f:0}; }
+function richText(text){
+  const frag = document.createDocumentFragment(); let ul=null, ol=null;
+  const inline = str => str.split(/\*\*(.+?)\*\*/g).map((p,i)=> i%2 ? h("strong",{text:p}) : p.replace(/(^|\s)\*(\S[^*]*?)\*/g,"$1$2"));
+  for (const raw of String(text||"").split("\n")){
+    const line = raw.trimEnd(); const mB = line.match(/^\s*[-•*]\s+(.*)$/), mN = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (mB){ if(!ul){ ul=h("ul"); frag.append(ul); } ol=null; ul.append(h("li",{},inline(mB[1]))); continue; }
+    if (mN){ if(!ol){ ol=h("ol"); frag.append(ol); } ul=null; ol.append(h("li",{},inline(mN[1]))); continue; }
+    ul=ol=null; if (!line.trim()) continue;
+    const mH = line.match(/^#{1,4}\s+(.*)$/);
+    frag.append(h("p",{class:mH?"md-h":null}, inline(mH?mH[1]:line)));
+  }
+  return frag;
+}
+
+/* ================= Lebensmittel-Grundliste (pro 100 g) ================= */
+const FOODS = [
+ ["Spaghetti / Nudeln (roh)",357,12.5,71,1.5,100,"Pasta Nudeln Spaghetti Penne Fusilli"],
+ ["Spaghetti / Nudeln (gekocht)",155,5.6,31,0.9,250,"Pasta Nudeln Spaghetti Penne gekocht"],
+ ["Vollkornnudeln (roh)",350,14,64,2.5,100,"Pasta Vollkorn Nudeln Spaghetti"],
+ ["Reis (roh)",350,7,78,0.6,80,"Reis Basmati Jasmin"],
+ ["Reis (gekocht)",130,2.7,28,0.3,200,"Reis gekocht Basmati"],
+ ["Haferflocken",372,13.5,58.7,7,60,"Hafer Oats Porridge"],
+ ["Müsli (ungezuckert)",365,10,60,7,60,"Müsli Muesli"],
+ ["Cornflakes",380,7,84,0.9,40,"Cornflakes Frühstück"],
+ ["Vollkornbrot",215,7.5,39,1.5,50,"Brot Vollkorn Scheibe"],
+ ["Toastbrot",260,8,48,4,30,"Toast Brot"],
+ ["Brötchen (Weizen)",270,9,53,1.8,60,"Brötchen Semmel Schrippe"],
+ ["Kartoffeln (gekocht)",75,2,16,0.1,250,"Kartoffel Erdapfel"],
+ ["Süßkartoffel (gekocht)",90,2,21,0.1,200,"Süßkartoffel"],
+ ["Pommes frites",290,3.4,36,15,150,"Pommes Fritten"],
+ ["Hähnchenbrust (roh)",110,23,0,1.5,150,"Hähnchen Huhn Chicken Brust Hühnchen"],
+ ["Hähnchenbrust (gebraten)",165,31,0,3.6,150,"Hähnchen Huhn Chicken gebraten"],
+ ["Putenbrust (roh)",107,24,0,1,150,"Pute Truthahn"],
+ ["Rinderhack 5 % Fett (roh)",121,21,0,4,125,"Hackfleisch Rind Hack mager"],
+ ["Rinderhack 20 % Fett (roh)",254,17,0,20,125,"Hackfleisch Rind Hack"],
+ ["Gemischtes Hack (roh)",260,18,0,21,125,"Hackfleisch gemischt Schwein Rind"],
+ ["Rindersteak (roh)",120,22,0,3.5,200,"Steak Rind Hüfte"],
+ ["Lachs (roh)",208,20,0,13,125,"Lachs Fisch Salmon"],
+ ["Thunfisch (Dose, im eigenen Saft)",110,25,0,1,130,"Thunfisch Tuna Dose"],
+ ["Garnelen (roh)",85,18,0,1,100,"Garnelen Shrimps Krabben"],
+ ["Ei (1 Stück ≈ 60 g)",143,12.6,0.7,9.5,60,"Ei Eier"],
+ ["Magerquark",67,12,4,0.3,250,"Quark mager Speisequark"],
+ ["Skyr",63,11,4,0.2,250,"Skyr"],
+ ["Griechischer Joghurt 10 %",122,4.5,4,10,150,"Joghurt griechisch Greek"],
+ ["Naturjoghurt 1,5 %",47,3.8,4.5,1.5,150,"Joghurt natur"],
+ ["Hüttenkäse",100,12.5,3,4.3,200,"Hüttenkäse körniger Frischkäse Cottage"],
+ ["Milch 1,5 %",47,3.4,4.8,1.5,250,"Milch fettarm"],
+ ["Milch 3,5 %",64,3.3,4.8,3.5,250,"Milch Vollmilch"],
+ ["Haferdrink",45,0.5,6.5,1.5,250,"Hafermilch Haferdrink"],
+ ["Gouda",356,25,0,28,30,"Käse Gouda"],
+ ["Mozzarella",250,18,1,19,125,"Mozzarella Käse"],
+ ["Parmesan",390,35,0,28,15,"Parmesan Käse"],
+ ["Frischkäse (Doppelrahm)",250,6,3,24,30,"Frischkäse"],
+ ["Butter",741,0.7,0.6,83,10,"Butter"],
+ ["Olivenöl",884,0,0,100,10,"Öl Olivenöl Rapsöl"],
+ ["Erdnussbutter",600,25,14,50,20,"Erdnussbutter Erdnussmus Peanut"],
+ ["Mandeln",590,21,6,52,30,"Mandeln Nüsse"],
+ ["Walnüsse",654,15,7,65,30,"Walnüsse Nüsse"],
+ ["Banane",89,1.1,20,0.3,120,"Banane Obst"],
+ ["Apfel",52,0.3,12,0.2,150,"Apfel Obst"],
+ ["Heidelbeeren",50,0.7,10,0.4,100,"Beeren Heidelbeeren Blaubeeren"],
+ ["Erdbeeren",32,0.7,5.5,0.3,150,"Erdbeeren Beeren"],
+ ["Brokkoli",34,3,4,0.4,200,"Brokkoli Gemüse"],
+ ["Tomate",18,0.9,3,0.2,100,"Tomate Gemüse"],
+ ["Gurke",15,0.6,2.2,0.1,100,"Gurke Gemüse"],
+ ["Paprika",28,1,5,0.3,150,"Paprika Gemüse"],
+ ["Blattsalat",15,1.3,1.5,0.2,80,"Salat Gemüse"],
+ ["Avocado",160,2,3,15,80,"Avocado"],
+ ["Linsen (roh)",315,24,48,1.5,70,"Linsen Hülsenfrüchte"],
+ ["Kichererbsen (Dose, abgetropft)",120,7,16,2.5,120,"Kichererbsen Hülsenfrüchte"],
+ ["Kidneybohnen (Dose, abgetropft)",100,7,14,0.5,120,"Bohnen Kidney"],
+ ["Tofu natur",122,13,1.5,7.5,150,"Tofu Soja"],
+ ["Whey-Proteinpulver",380,78,7,5,30,"Whey Protein Eiweißpulver Shake"],
+ ["Tomatensauce",45,1.5,7,1,125,"Tomatensoße Sugo Passata"],
+ ["Pesto (Basilikum)",450,5,6,45,30,"Pesto"],
+ ["Pizza Margherita",245,10,30,9,350,"Pizza"],
+ ["Vollmilchschokolade",535,7,57,30,25,"Schokolade Süßigkeit"],
+ ["Honig",310,0.4,76,0,20,"Honig"],
+ ["Cola",42,0,10.6,0,330,"Cola Softdrink Limo"],
+ ["Bier",43,0.5,3.5,0,500,"Bier Alkohol"]
+].map(([name,kcal,p,c,f,portion,tags])=>({name,per100:{kcal,p,c,f},portion,tags:(name+" "+tags).toLowerCase()}));
+
+/* ================= Bedarfsrechner ================= */
+const DAYS_PER_WEEK = {d0:0,d1:1.5,d3:3.5,d5:5.5,d7:7};
+function compute(a){
+  const w=+a.weight, hgt=+a.height, age=+a.age, male=a.sex==="m";
+  const bf = a.bodyfat!=null && a.bodyfat!=="" ? +a.bodyfat : null;
+  const lbm = bf!=null ? w*(1-bf/100) : null;
+  const explain=[];
+  let bmr;
+  if (lbm){ bmr = 370 + 21.6*lbm; explain.push(`Grundumsatz nach Katch-McArdle aus deiner fettfreien Masse (${fmt(lbm,1)} kg): ${fmt(bmr)} kcal.`); }
+  else { bmr = 10*w + 6.25*hgt - 5*age + (male?5:-161); explain.push(`Grundumsatz nach Mifflin-St Jeor aus Größe, Gewicht, Alter und Geschlecht: ${fmt(bmr)} kcal.`); }
+  const jobPal = {sit:1.2, mixed:1.3, stand:1.45, heavy:1.6}[a.job]||1.25;
+  const stepAdd = {low:0, mid:0.05, high:0.1, vhigh:0.15}[a.steps]||0;
+  const days = DAYS_PER_WEEK[a.days]||0;
+  const perDay = {strength:0.045, mixed:0.05, cardio:0.06, none:0}[a.trainType]??0.045;
+  const pal = Math.min(2.2, jobPal + stepAdd + days*perDay);
+  const tdee = bmr*pal;
+  explain.push(`Aktivitätsfaktor ${fmt(pal,2)} (Alltag, Schritte und ${fmt(days,1)} Trainingseinheiten pro Woche) ergibt einen Erhaltungsbedarf von etwa ${fmt(tdee)} kcal.`);
+  let pct=0;
+  const expF = {beg:1, mid:0.8, adv:0.6}[a.exp]??1;
+  if (a.goal==="bulk"){ pct = ({slow:5,mod:10,fast:15}[a.pace]||10) * expF; explain.push(`Muskelaufbau: +${fmt(pct)} % Überschuss. Je erfahrener du bist, desto langsamer wächst Muskulatur, deshalb ist der Überschuss an deine Trainingserfahrung angepasst.`); }
+  else if (a.goal==="cut"){ pct = -({slow:10,mod:18,fast:25}[a.pace]||18); explain.push(`Fettabbau: ${fmt(pct)} % Defizit. Viel Protein und weiter schweres Training schützen deine Muskulatur.`); }
+  else if (a.goal==="recomp"){ const high = bf!=null && bf > (male?20:28); pct = high?-8:-3; explain.push(`Rekomposition: leichtes Defizit (${fmt(pct)} %), damit Fett langsam schmilzt, während Training und Protein den Muskelaufbau antreiben.`); }
+  else explain.push("Gewicht halten: Ziel entspricht deinem Erhaltungsbedarf.");
+  let kcal = tdee*(1+pct/100);
+  const floor = Math.max(male?1500:1200, bmr*0.95);
+  if (kcal<floor){ kcal=floor; explain.push(`Untergrenze angewandt: Unter ${fmt(floor)} kcal wird es auf Dauer ungesund, deshalb liegt dein Ziel nicht darunter.`); }
+  kcal = Math.round(kcal/10)*10;
+  const pkg = {bulk:2.0, cut:a.pace==="fast"?2.4:2.2, recomp:2.2, keep:(a.trainType==="none"?1.4:1.8)}[a.goal]||1.8;
+  const highFat = bf!=null && bf > (male?25:32);
+  const refW = highFat ? lbm*1.25 : w;
+  const protein = Math.round(refW*pkg);
+  explain.push(`Protein: ${fmt(pkg,1)} g pro kg ${highFat?"Referenzgewicht (fettfreie Masse × 1,25)":"Körpergewicht"} = ${protein} g.`);
+  const fat = Math.round(Math.max(w*0.7, kcal*0.27/9));
+  explain.push(`Fett: etwa 27 % der Energie, mindestens 0,7 g pro kg (wichtig für Hormone) = ${fat} g.`);
+  const carbs = Math.max(50, Math.round((kcal - protein*4 - fat*9)/4));
+  explain.push(`Kohlenhydrate: der Rest, ${carbs} g. Sie liefern die Energie fürs Training.`);
+  const meals = {m2:2,m3:3,m4:4,m5:5}[a.meals]||3;
+  const water = Math.round(w*0.035*10)/10;
+  const tips=[];
+  const ch = a.challenge||[];
+  if (ch.includes("hunger")) tips.push("Gegen Hunger: Viel Gemüse, Kartoffeln, Haferflocken und Magerquark machen lange satt bei wenig Kalorien.");
+  if (ch.includes("appetite")) tips.push("Wenig Appetit: Trink Kalorien (Milch, Shakes mit Haferflocken und Erdnussbutter) und nutze Nüsse und Öl als kompakte Energie.");
+  if (ch.includes("time")) tips.push("Wenig Zeit: Koch zweimal pro Woche größere Mengen Reis, Hähnchen oder Linsen vor und portioniere sie. Der Wochenplan im Coach hilft dabei.");
+  if (ch.includes("snack")) tips.push("Abends naschen: Plane bewusst 150–250 kcal Snack ein, zum Beispiel Skyr mit Beeren, statt es zu verbieten.");
+  if (ch.includes("consistency")) tips.push("Dranbleiben: Erfasse jeden Tag mindestens eine Mahlzeit und halte deine Serie. Ein ungefährer Eintrag ist besser als keiner.");
+  if (a.sleep==="s5"||a.sleep==="s6") tips.push("Schlaf: Mit unter 7 Stunden wird Muskelaufbau messbar schwerer und Hunger stärker. Ein fester Rhythmus hilft.");
+  if (a.diet==="vegan"||a.diet==="veg") tips.push("Pflanzlich viel Protein: Tofu, Linsen, Kichererbsen, Seitan und Sojajoghurt; bei vegan zusätzlich an Vitamin B12 denken.");
+  tips.push(`Verteile das Protein auf ${meals} Mahlzeiten, also etwa ${Math.round(protein/meals)} g pro Mahlzeit.`);
+  if (a.targetWeight && (a.goal==="cut"||a.goal==="bulk")){
+    const diff = +a.targetWeight - w;
+    const weekly = a.goal==="cut" ? (({slow:0.5,mod:0.75,fast:1}[a.pace]||0.75)*w/100) : (({slow:0.25,mod:0.4,fast:0.6}[a.pace]||0.4)*w/100*expF);
+    if (weekly>0 && Math.sign(diff)===(a.goal==="cut"?-1:1)) tips.push(`Bei etwa ${fmt(weekly,2)} kg pro Woche erreichst du ${fmt(+a.targetWeight,1)} kg in rund ${Math.ceil(Math.abs(diff)/weekly)} Wochen.`);
+  }
+  return {bmr:Math.round(bmr), tdee:Math.round(tdee), kcal, protein, fat, carbs, water, explain, tips};
+}
+/* Ziel inkl. automatischer Anpassung und Trainings-/Ruhetag */
+function planTargets(){
+  const P = S.profile, T = P.targets, adj = P.adjust||0;
+  if (!adj) return {...T, adj:0};
+  const floor = P.answers.sex==="m"?1500:1200;
+  const kcal = Math.max(floor, T.kcal+adj);
+  const real = kcal - T.kcal;
+  const fat = Math.max(Math.round(T.fat + real*0.2/9), Math.round(P.answers.weight*0.6));
+  const carbs = Math.max(50, Math.round((kcal - T.protein*4 - fat*9)/4));
+  return {...T, kcal, fat, carbs, adj:real};
+}
+const schedule = ()=> (S.profile?.answers?.trainDays||[]).map(Number);
+function trainCount(){ const a=S.profile?.answers||{}; if (a.days==="d0") return 0; const sc=schedule(); return sc.length ? sc.length : (DAYS_PER_WEEK[a.days]??3); }
+function effType(k, explicit){
+  const n = trainCount(); if (n<=0 || n>=7) return null;
+  if (explicit) return explicit;
+  const sc = schedule(); if (!sc.length) return null;
+  return sc.includes(wdIdx(keyToDate(k))) ? "train" : "rest";
+}
+function dayShifts(T){
+  const n = trainCount(); if (n<=0 || n>=7) return {train:0, rest:0};
+  const up = Math.min(0.10, 0.12*(7-n)/n);
+  const train = Math.round(T.kcal*up/10)*10;
+  return {train, rest:-Math.round(train*n/(7-n)/10)*10};
+}
+function dayTargets(type){
+  const T = planTargets();
+  if (!type) return {...T, type:null, shift:0};
+  const d = dayShifts(T)[type]||0;
+  return {...T, kcal:T.kcal+d, carbs:Math.max(50, T.carbs+Math.round(d/4)), type, shift:d};
+}
+
+/* ================= Quiz ================= */
+const GOALS = {bulk:"Muskelaufbau", cut:"Fett verlieren", recomp:"Rekomposition", keep:"Gewicht halten"};
+const QUESTIONS = [
+  {id:"sex", q:"Welches biologische Geschlecht sollen wir rechnen?", sub:"Die Formeln für den Grundumsatz unterscheiden sich.", opts:[["m","Männlich"],["f","Weiblich"]]},
+  {id:"age", q:"Wie alt bist du?", type:"num", unit:"Jahre", min:14, max:99},
+  {id:"height", q:"Wie groß bist du?", type:"num", unit:"cm", min:120, max:230},
+  {id:"weight", q:"Wie viel wiegst du aktuell?", sub:"Am besten morgens nüchtern gewogen.", type:"num", unit:"kg", min:35, max:250},
+  {id:"bodyfat", q:"Kennst du deinen Körperfettanteil?", sub:"Mit Körperfett rechnet Kalono genauer. Lass das Feld leer, wenn du es nicht weißt.", type:"num", unit:"%", min:3, max:60, optional:true},
+  {id:"goal", q:"Was ist dein Hauptziel?", opts:[["bulk","Muskelaufbau","Mehr Muskeln, dafür ein kleiner Kalorienüberschuss"],["recomp","Rekomposition","Fett verlieren und gleichzeitig Muskeln aufbauen"],["cut","Fett verlieren","Abnehmen und dabei Muskeln erhalten"],["keep","Gewicht halten","Form halten, gesund essen"]]},
+  {id:"pace", q:a=> a.goal==="cut"?"Wie schnell möchtest du abnehmen?":"Wie schnell möchtest du zunehmen?", skip:a=> a.goal!=="bulk" && a.goal!=="cut",
+    opts:a=> a.goal==="cut"
+      ? [["slow","Sanft","≈ 0,5 % des Körpergewichts pro Woche, kaum Hunger"],["mod","Moderat","≈ 0,75 % pro Woche, guter Mittelweg"],["fast","Zügig","≈ 1 % pro Woche, anstrengender"]]
+      : [["slow","Langsam und sauber","Minimaler Fettaufbau"],["mod","Moderat","Ausgewogener Mittelweg"],["fast","Schnell","Mehr Gewicht, etwas mehr Fett"]]},
+  {id:"exp", q:"Wie lange machst du schon Krafttraining?", opts:[["beg","Anfänger","Weniger als 1 Jahr oder gar nicht"],["mid","Fortgeschritten","1 bis 3 Jahre regelmäßig"],["adv","Erfahren","Mehr als 3 Jahre"]]},
+  {id:"days", q:"Wie oft trainierst du pro Woche?", opts:[["d0","Gar nicht"],["d1","1–2 Mal"],["d3","3–4 Mal"],["d5","5–6 Mal"],["d7","Täglich"]]},
+  {id:"trainDays", q:"An welchen Tagen trainierst du meistens?", sub:"Optional. An diesen Tagen stellt Kalono automatisch auf Trainingstag mit etwas mehr Kalorien und Kohlenhydraten. Du kannst jeden Tag auch von Hand umschalten.", multi:true, grid:true, optional:true, skip:a=>a.days==="d0"||a.days==="d7", opts:DAYS_LONG.map((d,i)=>[String(i), DAYS_SHORT[i], d])},
+  {id:"trainType", q:"Wie trainierst du hauptsächlich?", skip:a=>a.days==="d0", opts:[["strength","Krafttraining","Gym, Calisthenics"],["mixed","Kraft und Ausdauer","z. B. Gym plus Laufen oder Fußball"],["cardio","Vor allem Ausdauer","Laufen, Radfahren, Schwimmen"]]},
+  {id:"job", q:"Wie aktiv ist dein Alltag (Job, Schule, Uni)?", opts:[["sit","Überwiegend sitzend","Büro, Homeoffice, Studium"],["mixed","Gemischt","Teils sitzend, teils unterwegs"],["stand","Viel stehend oder gehend","Verkauf, Pflege, Gastronomie"],["heavy","Körperlich schwer","Bau, Handwerk, Lager"]]},
+  {id:"steps", q:"Wie viele Schritte machst du ungefähr am Tag?", opts:[["low","Unter 5.000"],["mid","5.000–8.000"],["high","8.000–12.000"],["vhigh","Über 12.000"]]},
+  {id:"sleep", q:"Wie viel schläfst du meistens?", sub:"Schlaf beeinflusst Hunger und Regeneration.", opts:[["s5","Unter 6 Stunden"],["s6","6–7 Stunden"],["s7","7–8 Stunden"],["s8","Mehr als 8 Stunden"]]},
+  {id:"diet", q:"Wie ernährst du dich?", opts:[["all","Ich esse alles"],["pesc","Pescetarisch"],["veg","Vegetarisch"],["vegan","Vegan"]]},
+  {id:"meals", q:"Wie viele Mahlzeiten isst du am Tag?", opts:[["m2","2"],["m3","3"],["m4","4"],["m5","5 oder mehr"]]},
+  {id:"challenge", q:"Was fällt dir beim Essen am schwersten?", sub:"Mehrfachauswahl möglich.", multi:true, optional:true, opts:[["hunger","Hunger und Heißhunger"],["appetite","Genug essen, wenig Appetit"],["time","Zeit zum Kochen"],["snack","Abends naschen"],["consistency","Dranbleiben"]]},
+  {id:"targetWeight", q:"Hast du ein Zielgewicht?", sub:"Optional. Daraus schätzen wir, wie lange es ungefähr dauert.", type:"num", unit:"kg", min:35, max:250, optional:true, skip:a=>a.goal==="keep"||a.goal==="recomp"}
+];
+function optLabel(id, v){
+  const q = QUESTIONS.find(x=>x.id===id); if (!q) return "";
+  const opts = typeof q.opts==="function" ? q.opts(S.profile?.answers||{}) : (q.opts||[]);
+  const o = opts.find(o=>o[0]===v); return o ? o[1] : "";
+}
+
+/* ================= Zustand ================= */
+const S = { profile:null, recent:[], favorites:[], mymeals:[], weights:[], measures:[], photos:[], summary:{}, chat:[], plan:null,
+  date:new Date(), day:{entries:[],type:null,feedback:null}, tab:"today", addMode:"photo", sub:null, quiz:null,
+  editId:null, saveMealFor:null, wRange:90, weekOff:0, pose:"front", suggest:null, recipeDraft:null, planChat:null, planTab:"days", streakMsg:false };
+const MEALS = [["breakfast","Frühstück"],["lunch","Mittagessen"],["dinner","Abendessen"],["snack","Snacks"]];
+const MEAL_LABEL = Object.fromEntries(MEALS);
+function defaultMeal(){ const hr=new Date().getHours()+new Date().getMinutes()/60; return hr<10.5?"breakfast":hr<15?"lunch":hr>=17.5&&hr<22?"dinner":"snack"; }
+let meal = defaultMeal();
+
+/* ================= Tagebuch-Daten ================= */
+async function loadDay(){
+  const d = await Store.get("day_"+dayKey(S.date));
+  S.day = {entries:Array.isArray(d?.entries)?d.entries:[], type:d?.type||null, feedback:d?.feedback||null};
+  S.editId=null; S.saveMealFor=null;
+}
+async function switchDate(d){
+  const prev = S.date; S.date = d;
+  try{ await loadDay(); return true; }
+  catch(e){ S.date = prev; toast("Der Tag konnte nicht geladen werden. Bitte versuch es noch einmal."); return false; }
+}
+async function goToday(){ if (dayKey(S.date)!==todayKey()) await switchDate(new Date()); }
+function dayTotals(es){ return es.reduce((a,e)=>({kcal:a.kcal+(+e.kcal||0),p:a.p+(+e.p||0),c:a.c+(+e.c||0),f:a.f+(+e.f||0)}),{kcal:0,p:0,c:0,f:0}); }
+const totals = ()=> dayTotals(S.day.entries);
+function summarize(k, es, explicitType){
+  const t = dayTotals(es), type = effType(k, explicitType), T = dayTargets(type);
+  return {kcal:Math.round(t.kcal), p:r1(t.p), c:r1(t.c), f:r1(t.f), n:es.length, type, tk:T.kcal, tp:T.protein};
+}
+function saveDay(){
+  const k = dayKey(S.date);
+  if (S.day.entries.length || S.day.type) S.summary[k] = summarize(k, S.day.entries, S.day.type); else delete S.summary[k];
+  return Promise.all([
+    Store.set("day_"+k, {date:k, entries:S.day.entries, type:S.day.type||null, feedback:S.day.feedback||null}),
+    Store.set("summary", {days:S.summary})
+  ]);
+}
+function markStreak(){ if (dayKey(S.date)===todayKey() && !S.day.entries.length) S.streakMsg = true; }
+function pushRecent(item){ S.recent = [item, ...S.recent.filter(r=>r.name!==item.name)].slice(0,25); saveList("recent", S.recent); }
+async function addEntry(food, grams, source){
+  grams = num(grams); if (!grams){ toast("Bitte eine Menge in Gramm eingeben."); return false; }
+  markStreak();
+  const f = grams/100, p = food.per100;
+  S.day.entries.push({id:uid(), name:food.name, grams:Math.round(grams), kcal:Math.round(p.kcal*f), p:r1(p.p*f), c:r1(p.c*f), f:r1(p.f*f), meal, source, t:Date.now(), per100:cleanPer100(p)});
+  await saveDay();
+  pushRecent({name:food.name, per100:cleanPer100(p), portion:Math.round(grams)});
+  return true;
+}
+async function addMany(items, source){
+  markStreak();
+  for (const it of items){
+    const g = num(it.grams);
+    S.day.entries.push({id:uid(), name:it.name, grams:Math.round(g), kcal:Math.round(num(it.kcal)), p:r1(it.p), c:r1(it.c), f:r1(it.f), meal, source, t:Date.now(), per100: g ? per100From(it, g) : null});
+  }
+  await saveDay();
+}
+async function addPortion(name, per, qty, gramsPer, source, mealId){
+  markStreak();
+  S.day.entries.push({id:uid(), name, qty, perUnit:{kcal:r1(per.kcal),p:r1(per.p),c:r1(per.c),f:r1(per.f)}, grams: gramsPer ? Math.round(gramsPer*qty) : null,
+    kcal:Math.round(per.kcal*qty), p:r1(per.p*qty), c:r1(per.c*qty), f:r1(per.f*qty), meal:mealId||meal, source, t:Date.now()});
+  await saveDay();
+}
+function done(msg){
+  S.tab="today"; S.sub=null;
+  if (S.streakMsg){ S.streakMsg=false; const st=streak(); if (st.cur>=2) msg += ` · Serie: ${st.cur} Tage`; }
+  render(); window.scrollTo(0,0); toast(msg);
+}
+function streak(){
+  const has = k => (S.summary[k]?.n||0)>0;
+  let d = new Date(), pending = false;
+  if (!has(dayKey(d))){ pending = true; d = addDays(d,-1); }
+  let cur = 0; while (has(dayKey(d))){ cur++; d = addDays(d,-1); }
+  let best = 0, run = 0, prev = null;
+  for (const k of Object.keys(S.summary).filter(has).sort()){ const dt = keyToDate(k); run = (prev && Math.round((dt-prev)/864e5)===1) ? run+1 : 1; best = Math.max(best, run); prev = dt; }
+  return {cur, best:Math.max(best,cur), pending: pending && cur>0};
+}
+
+/* ================= Gewicht, Trend, Anpassung ================= */
+function sortWeights(){ S.weights.sort((a,b)=> a.d<b.d?-1:a.d>b.d?1:0); }
+function setWeight(k, w){ S.weights = S.weights.filter(x=>x.d!==k); S.weights.push({d:k, w:Math.round(w*10)/10}); sortWeights(); return saveList("weights", S.weights); }
+function trendSeries(){
+  const ws = S.weights; if (!ws.length) return [];
+  const out = []; let t = ws[0].w, i = 0;
+  const end = keyToDate(ws[ws.length-1].d);
+  for (let d = keyToDate(ws[0].d); d <= end; d = addDays(d,1)){
+    const k = dayKey(d);
+    while (i < ws.length-1 && ws[i+1].d <= k) i++;
+    let w = ws[i].w;
+    if (ws[i].d !== k && ws[i+1]){ const a=ws[i], b=ws[i+1]; w = a.w + (b.w-a.w)*daysBetween(a.d,k)/daysBetween(a.d,b.d); }
+    t = out.length ? t + 0.1*(w - t) : w;
+    out.push({d:k, t, m: ws[i].d===k ? ws[i].w : null});
+  }
+  return out;
+}
+function goalRange(a){
+  const expF = {beg:1, mid:0.8, adv:0.6}[a.exp]??1;
+  if (a.goal==="bulk"){ const r = {slow:[0.1,0.25], mod:[0.2,0.4], fast:[0.35,0.6]}[a.pace]||[0.2,0.4]; return [r[0]*expF, r[1]*expF]; }
+  if (a.goal==="cut") return {slow:[-0.6,-0.3], mod:[-0.9,-0.5], fast:[-1.1,-0.75]}[a.pace]||[-0.9,-0.5];
+  if (a.goal==="recomp") return [-0.4, 0.1];
+  return [-0.15, 0.15];
+}
+function analyze(){
+  const P = S.profile, a = P.answers, today = new Date();
+  let from = addDays(today, -28);
+  if (P.lastAdjust){ const la = keyToDate(P.lastAdjust); if (la > from) from = la; }
+  const fromK = dayKey(from);
+  const pts = S.weights.filter(x=>x.d>=fromK);
+  const span = pts.length>1 ? daysBetween(pts[0].d, pts[pts.length-1].d) : 0;
+  if (pts.length<4 || span<14) return {ready:false, pts:pts.length, span, since:P.lastAdjust||null};
+  const xs = pts.map(p=>daysBetween(pts[0].d,p.d)), ys = pts.map(p=>p.w);
+  const mx = avg(xs), my = avg(ys);
+  let sxy=0, sxx=0; xs.forEach((x,i)=>{ sxy+=(x-mx)*(ys[i]-my); sxx+=(x-mx)**2; });
+  const weekly = sxx ? sxy/sxx*7 : 0, pct = weekly/my*100;
+  const range = goalRange(a), mid = (range[0]+range[1])/2;
+  let delta = 0;
+  if (pct < range[0] || pct > range[1]){
+    const raw = (mid - pct)/100*my*7700/7;
+    delta = Math.sign(raw)*clamp(Math.round(Math.abs(raw)/50)*50, 100, 300);
+  }
+  let logged=0, sumK=0; const total = daysBetween(pts[0].d, todayKey())+1;
+  for (let d=keyToDate(pts[0].d); d<=today; d=addDays(d,1)){ const sm = S.summary[dayKey(d)]; if (sm?.n){ logged++; sumK+=sm.kcal; } }
+  const tdeeEst = logged/total >= 0.7 ? Math.round((sumK/logged - weekly*7700/7)/10)*10 : null;
+  return {ready:true, weekly, pct, range, mean:my, delta, tdeeEst, span, pts:pts.length, logged, total};
+}
+
+/* ================= Toast ================= */
+let toastT;
+function toast(msg, action){
+  document.querySelector(".toast")?.remove(); clearTimeout(toastT);
+  const t = h("div",{class:"toast",role:"status"}, h("span",{text:msg}), action? h("button",{onclick:()=>{t.remove(); action.fn();}, text:action.label}):null);
+  document.body.append(t); toastT=setTimeout(()=>t.remove(), action?6000:3400);
+}
+
+/* ================= Rendering ================= */
+let drawers = [], lastW = window.innerWidth, rz;
+window.addEventListener("resize", ()=>{ if (Math.abs(window.innerWidth-lastW)<2) return; lastW = window.innerWidth; clearTimeout(rz); rz = setTimeout(()=>drawers.forEach(f=>f()), 150); });
+function render(){
+  drawers = [];
+  const tabs = document.getElementById("tabs");
+  if (!S.profile || S.quiz){ tabs.hidden=true; $app.replaceChildren(renderQuiz()); window.scrollTo(0,0); return; }
+  tabs.hidden=false;
+  tabs.replaceChildren(h("div",{class:"in"},
+    tabBtn("today","Tagebuch",ICON.today), tabBtn("progress","Fortschritt",ICON.progress), tabBtn("add","Erfassen",ICON.plus,"add"), tabBtn("coach","Coach",ICON.coach), tabBtn("profile","Profil",ICON.user)));
+  let view;
+  if (S.sub==="suggest") view = renderSuggest();
+  else if (S.sub==="recipe") view = renderRecipeBuilder();
+  else if (S.sub==="planchat") view = renderPlanChat();
+  else if (S.sub==="plan" && S.plan) view = renderPlan();
+  else { S.sub = null; view = S.tab==="today"?renderToday(): S.tab==="progress"?renderProgress(): S.tab==="add"?renderAdd(): S.tab==="coach"?renderCoach(): renderProfile(); }
+  $app.replaceChildren(view);
+  requestAnimationFrame(()=>drawers.forEach(f=>f()));
+}
+function tabBtn(id,label,icon,extra){
+  const on = S.tab===id && !S.sub;
+  return h("button",{class:(on?"on ":"")+(extra||""), "aria-current":on?"page":null, onclick:async()=>{
+    S.tab=id; S.sub=null; S.editId=null;
+    if (id==="coach") await goToday();
+    render(); window.scrollTo(0,0);
+  }}, svg(icon), h("span",{text:label}));
+}
+function header(right){ return h("div",{class:"top"}, h("div",{class:"brand"}, svg(ICON.logo), "Kalono"), right||null); }
+function backBtn(label, fn){ return h("button",{class:"ghost back",onclick:fn}, svg(ICON.back), label); }
+function pfc(e){ return h("div",{class:"pfc num"}, h("span",{class:"p",text:"P "+fmt(e.p,1)+" g"}), h("span",{class:"c",text:"K "+fmt(e.c,1)+" g"}), h("span",{class:"f",text:"F "+fmt(e.f,1)+" g"})); }
+function mealChips(){
+  const wrap = h("div",{class:"chips"});
+  MEALS.forEach(([id,l])=> put(wrap, h("button",{class:"chip"+(meal===id?" on":""),"aria-pressed":meal===id?"true":"false",onclick:e=>{ meal=id; wrap.querySelectorAll(".chip").forEach(c=>{c.classList.toggle("on",c===e.currentTarget); c.setAttribute("aria-pressed",c===e.currentTarget?"true":"false");}); },text:l})));
+  return wrap;
+}
+function streakChip(){
+  const st = streak();
+  return h("div",{class:"streak"+(st.cur?"":" off"), title:`Längste Serie: ${st.best} Tage`, role:"img", "aria-label":`Serie: ${st.cur} Tage in Folge erfasst`}, svg(ICON.flame), h("span",{class:"num",text:String(st.cur)}), h("span",{class:"small muted",text: st.cur===1?"Tag":"Tage"}));
+}
+function spinnerRow(text){ return h("div",{class:"row muted"}, h("span",{class:"spinner"}), h("span",{text})); }
+
+/* ---------------- Tagebuch ---------------- */
+function renderToday(){
+  const k = dayKey(S.date), isToday = k===todayKey();
+  const type = effType(k, S.day.type);
+  const T = dayTargets(type), t = totals();
+  const st = streak();
+  const dl = isToday ? "Heute" : S.date.toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"short"});
+  const shift = async d=>{ const n=addDays(S.date,d); if (dayKey(n)>todayKey()) return; if (await switchDate(n)) render(); };
+  const nav = h("div",{class:"daynav"},
+    h("button",{class:"ghost","aria-label":"Vorheriger Tag",onclick:()=>shift(-1),text:"‹"}),
+    h("strong",{text:dl, style:"min-width:5.5em;text-align:center"}),
+    h("button",{class:"ghost","aria-label":"Nächster Tag",disabled:isToday,onclick:()=>shift(1),text:"›"}));
+  let typeRow = null;
+  const n = trainCount();
+  if (n>0 && n<7){
+    const setType = async v=>{ S.day.type = (type===v && S.day.type===v) ? null : v; await saveDay(); render(); };
+    typeRow = h("div",{class:"chips"},
+      h("button",{class:"chip"+(type==="train"?" on":""),"aria-pressed":type==="train"?"true":"false",onclick:()=>setType("train"),text:"Trainingstag"}),
+      h("button",{class:"chip"+(type==="rest"?" on":""),"aria-pressed":type==="rest"?"true":"false",onclick:()=>setType("rest"),text:"Ruhetag"}));
+  }
+  const left = T.kcal - t.kcal, frac = Math.min(1, t.kcal/T.kcal), C = 2*Math.PI*64, over = left<0;
+  const ring = h("div",{class:"ring"},
+    svg(`<svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="var(--sunk)" stroke-width="13"/><circle cx="75" cy="75" r="64" fill="none" stroke="${over?"var(--warn)":"var(--accent)"}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}"/></svg>`),
+    h("div",{class:"center"}, h("span",{class:"big",text:fmt(Math.abs(left))}), h("span",{class:"small muted",text: over?"kcal zu viel":"kcal übrig"})));
+  const bar = (label,color,val,target)=> h("div",{class:"macro"},
+    h("div",{class:"head"}, h("span",{}, h("i",{class:"dot",style:`background:var(${color})`}), label), h("span",{class:"num"}, h("strong",{text:fmt(val)}), " / "+fmt(target)+" g")),
+    h("div",{class:"bar"}, h("i",{style:`width:${Math.min(100,val/target*100).toFixed(1)}%;background:var(${color})`})));
+  const typeNote = type ? `${type==="train"?"Trainingstag":"Ruhetag"}${S.day.type?"":" laut Trainingsplan"} · ${T.shift>0?"+":T.shift<0?"−":"±"}${fmt(Math.abs(T.shift))} kcal gegenüber dem Durchschnitt` : null;
+  const summary = h("div",{class:"card"},
+    h("div",{class:"summary"}, ring, h("div",{class:"macros"},
+      h("div",{class:"row between"}, h("span",{class:"label",text:"Gegessen"}), h("span",{class:"num"}, h("strong",{text:fmt(t.kcal)}), " / "+fmt(T.kcal)+" kcal")),
+      bar("Protein","--prot",t.p,T.protein), bar("Kohlenhydrate","--carb",t.c,T.carbs), bar("Fett","--fat",t.f,T.fat))),
+    typeNote ? h("p",{class:"small muted",text:typeNote}) : null);
+  const suggestBtn = isToday && Sample ? h("button",{class:"cta block",onclick:()=>openSuggest()},
+    h("span",{}, h("span",{text:"Was esse ich noch?"}), h("small",{text:"Rezeptideen für deine restlichen Kalorien und Makros"})), svg(ICON.spark)) : null;
+  const streakHint = isToday && st.pending ? h("p",{class:"small",style:"color:var(--flame);font-weight:600",text:`Trag heute etwas ein, damit deine Serie von ${st.cur} ${st.cur===1?"Tag":"Tagen"} weiterläuft.`}) : null;
+
+  const meals = MEALS.map(([id,label])=>{
+    const es = S.day.entries.filter(e=>e.meal===id);
+    if (!es.length) return null;
+    const kc = es.reduce((a,e)=>a+e.kcal,0);
+    const headRight = h("div",{class:"row",style:"gap:2px"}, h("span",{class:"num muted small",text:fmt(kc)+" kcal"}),
+      h("button",{class:"icon-btn","aria-label":`${label} als eigene Mahlzeit speichern`,title:"Als eigene Mahlzeit speichern",onclick:()=>{ S.saveMealFor = S.saveMealFor===id?null:id; render(); }}, svg(ICON.bookmark)));
+    const box = h("div",{class:"meal"}, h("div",{class:"meal-head"}, h("h3",{text:label}), headRight));
+    if (S.saveMealFor===id){
+      const nm = h("input",{id:"save-meal-name",value:"Mein "+label,"aria-label":"Name der Mahlzeit"});
+      put(box, h("div",{class:"editor"}, h("span",{class:"small",text:"Speichert diese Lebensmittel zusammen. Unter Erfassen → Suche fügst du sie dann mit einem Tipp hinzu."}),
+        nm, h("div",{class:"row"}, h("button",{class:"ghost sm",onclick:()=>{S.saveMealFor=null; render();},text:"Abbrechen"}),
+          h("button",{class:"primary sm grow",onclick:()=>{
+            const name = nm.value.trim()||("Mein "+label);
+            S.mymeals = [{id:uid(), kind:"meal", name, items: es.map(e=>({name:e.name, grams:e.grams||100, kcal:e.kcal, p:e.p, c:e.c, f:e.f}))}, ...S.mymeals.filter(m=>m.name!==name)];
+            saveList("mymeals", S.mymeals); S.saveMealFor=null; render(); toast("Gespeichert: "+name);
+          },text:"Speichern"}))));
+    }
+    es.forEach(e=>{
+      const meta = e.perUnit ? `${fmt(e.qty,1)} ${e.qty===1?"Portion":"Portionen"}${e.grams?` · ${fmt(e.grams)} g`:""}` : `${fmt(e.grams)} g`;
+      put(box, h("div",{class:"entry"},
+        h("button",{class:"entry-main","aria-expanded":S.editId===e.id?"true":"false",onclick:()=>{ S.editId = S.editId===e.id?null:e.id; render(); }},
+          h("div",{class:"grow"}, h("div",{class:"name",text:e.name}), h("div",{class:"meta num"}, meta), pfc(e)),
+          h("span",{class:"kcal num",text:fmt(e.kcal)+" kcal"}))));
+      if (S.editId===e.id) put(box, entryEditor(e));
+    });
+    return box;
+  }).filter(Boolean);
+  const list = meals.length ? h("div",{class:"card"}, meals, h("p",{class:"small muted",text:"Tippe auf einen Eintrag, um ihn zu ändern."}))
+    : h("div",{class:"card"}, h("h3",{text: isToday?"Noch nichts erfasst":"An diesem Tag nichts erfasst"}),
+        h("p",{class:"muted",text:"Fotografiere deine Mahlzeit, beschreib sie in einem Satz, scanne einen Barcode oder suche ein Lebensmittel wie „Spaghetti“ und gib die Grammzahl ein."}),
+        h("button",{class:"primary",onclick:()=>{S.tab="add";render();}}, svg(ICON.plus), "Mahlzeit erfassen"));
+  return h("div",{class:"wrap"}, header(streakChip()),
+    h("div",{class:"subnav"}, nav, typeRow),
+    summary, streakHint, suggestBtn, list, S.day.entries.length ? feedbackCard() : null,
+    h("p",{class:"small muted",text:`Trinkziel: etwa ${fmt(S.profile.targets.water,1)} Liter Wasser am Tag.`}));
+}
+function entryEditor(e){
+  const portion = !!e.perUnit;
+  const per100 = portion ? null : (e.per100 || per100From(e, e.grams));
+  let amount = portion ? e.qty : e.grams, m = e.meal;
+  const vals = h("div",{});
+  const calc = ()=> portion ? {kcal:e.perUnit.kcal*amount, p:e.perUnit.p*amount, c:e.perUnit.c*amount, f:e.perUnit.f*amount}
+                            : {kcal:per100.kcal*amount/100, p:per100.p*amount/100, c:per100.c*amount/100, f:per100.f*amount/100};
+  const upd = ()=>{ const v=calc(); vals.replaceChildren(h("div",{class:"tot num"}, h("span",{text:"Neu"}), h("span",{text:fmt(v.kcal)+" kcal"})), pfc(v)); };
+  const nm = h("input",{value:e.name,"aria-label":"Name"});
+  const amt = h("input",{class:"num",type:"text",inputmode:"decimal",value:fmt(amount, portion?1:0).replace(/\./g,""),"aria-label":portion?"Portionen":"Gramm",oninput:ev=>{ const v=parseNum(ev.target.value); amount = Number.isFinite(v)?Math.max(0,v):0; upd(); }});
+  const isFav = S.favorites.some(f=>f.name===e.name);
+  upd();
+  return h("div",{class:"editor"},
+    h("label",{class:"field"},"Name",nm),
+    h("label",{class:"field"}, portion?"Portionen":"Menge in Gramm", h("div",{class:"unit"}, amt, h("span",{text:portion?"Port.":"g"}))),
+    vals,
+    h("span",{class:"label",text:"Mahlzeit"}), mealChipsLocal(m, v=>m=v),
+    h("div",{class:"row wrapit"},
+      h("button",{class:"primary sm",onclick:async()=>{
+        if (!amount) return toast(portion?"Bitte eine Portionsanzahl eingeben.":"Bitte eine Menge in Gramm eingeben.");
+        const v = calc();
+        if (portion){ const gPer = e.grams && e.qty ? e.grams/e.qty : null; e.qty = r1(amount); e.grams = gPer ? Math.round(gPer*e.qty) : e.grams; }
+        else { e.grams = Math.round(amount); e.per100 = per100; }
+        Object.assign(e, {name:nm.value.trim()||e.name, kcal:Math.round(v.kcal), p:r1(v.p), c:r1(v.c), f:r1(v.f), meal:m});
+        S.editId=null; await saveDay(); render(); toast("Gespeichert");
+      }},"Speichern"),
+      !portion ? h("button",{class:"sm",onclick:()=>{ toggleFav({name:e.name, per100, portion:e.grams}); render(); }}, svg(isFav?ICON.starOn:ICON.star), isFav?"Favorit":"Als Favorit") : null,
+      h("button",{class:"ghost sm warn",onclick:async()=>{
+        const i = S.day.entries.indexOf(e); S.day.entries.splice(i,1); S.editId=null; await saveDay(); render();
+        toast("Gelöscht: "+e.name,{label:"Rückgängig",fn:async()=>{S.day.entries.splice(i,0,e); await saveDay(); render();}});
+      }},"Löschen")));
+}
+function mealChipsLocal(current, onPick){
+  const wrap = h("div",{class:"chips"});
+  MEALS.forEach(([id,l])=> put(wrap, h("button",{class:"chip"+(current===id?" on":""),onclick:ev=>{ onPick(id); wrap.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===ev.currentTarget)); },text:l})));
+  return wrap;
+}
+function toggleFav(food){
+  if (S.favorites.some(f=>f.name===food.name)){ S.favorites = S.favorites.filter(f=>f.name!==food.name); toast("Aus Favoriten entfernt"); }
+  else { S.favorites = [{name:food.name, per100:cleanPer100(food.per100), portion:Math.round(food.portion||100)}, ...S.favorites].slice(0,60); toast("Zu Favoriten hinzugefügt"); }
+  saveList("favorites", S.favorites);
+}
+function sig(es){ return es.length+":"+Math.round(dayTotals(es).kcal); }
+function feedbackCard(){
+  const fb = S.day.feedback, k = dayKey(S.date), isToday = k===todayKey();
+  const out = h("div",{class:"stack"});
+  const btn = h("button",{class: fb?"sm":"primary block", disabled:!Sample, onclick:async()=>{
+    btn.disabled = true; out.replaceChildren(spinnerRow("Claude schaut sich deinen Tag an …"));
+    const type = effType(k, S.day.type), T = dayTargets(type), t = totals(), a = S.profile.answers;
+    const hour = new Date().getHours();
+    const prompt = `Du bist ein ehrlicher, motivierender Ernährungscoach. Bewerte den Ernährungstag einer Person.
+Ziel: ${GOALS[a.goal]}. Ernährungsweise: ${optLabel("diet",a.diet)}. Tagestyp: ${type==="train"?"Trainingstag":type==="rest"?"Ruhetag":"nicht angegeben"}.
+Tagesziel: ${T.kcal} kcal, ${T.protein} g Protein, ${T.carbs} g Kohlenhydrate, ${T.fat} g Fett.
+Gegessen: ${Math.round(t.kcal)} kcal, ${fmt(t.p)} g Protein, ${fmt(t.c)} g Kohlenhydrate, ${fmt(t.f)} g Fett.
+Einträge: ${S.day.entries.slice(0,40).map(e=>`${MEAL_LABEL[e.meal]}: ${e.name} (${e.grams?fmt(e.grams)+" g, ":""}${e.kcal} kcal, P ${fmt(e.p)} g)`).join("; ")}
+${isToday && hour<19 ? `Es ist erst ${hour} Uhr, der Tag läuft noch. Bewerte den bisherigen Stand und sag konkret, was heute noch fehlt.` : "Der Tag ist abgeschlossen."}
+Antworte NUR mit JSON: {"rating":"stark|gut|okay|ausbaufähig","summary":"1–2 Sätze","good":["kurzer Punkt"],"improve":["kurzer Punkt"],"tomorrow":"ein konkreter Tipp mit Lebensmitteln und Mengen"}
+Höchstens 3 Punkte pro Liste, Deutsch, duzen.`;
+    try{
+      const r = await Sample.json(prompt,{modelTier:"default", cache:false});
+      const arr = x => Array.isArray(x) ? x.slice(0,3).map(y=>String(y).slice(0,200)) : [];
+      S.day.feedback = {rating:String(r?.rating||"").slice(0,20), summary:String(r?.summary||"").slice(0,400), good:arr(r?.good), improve:arr(r?.improve), tomorrow:String(r?.tomorrow||"").slice(0,300), sig:sig(S.day.entries), at:Date.now()};
+      await saveDay(); render();
+    }catch(e){ out.replaceChildren(h("p",{class:"warn",text:aiError(e)})); btn.disabled=false; }
+  }}, fb ? "Neu bewerten" : "Tag bewerten lassen");
+  if (fb){
+    const list = (title, arr)=> arr?.length ? h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"label",text:title}), h("ul",{class:"explain"}, arr.map(x=>h("li",{text:x})))) : null;
+    put(out, h("div",{class:"row between wrapit"}, h("span",{class:"tag",text:"Bewertung: "+(fb.rating||"–")}), btn),
+      fb.summary ? h("p",{text:fb.summary}) : null, list("Gut gemacht", fb.good), list("Verbessern", fb.improve),
+      fb.tomorrow ? h("div",{class:"note"}, h("strong",{text:isToday?"Tipp: ":"Tipp für den nächsten Tag: "}), fb.tomorrow) : null,
+      fb.sig!==sig(S.day.entries) ? h("p",{class:"small muted",text:"Dein Tagebuch hat sich seit der Bewertung geändert."}) : null);
+  } else {
+    put(out, h("p",{class:"small muted",text: Sample ? "Claude bewertet deinen Tag: was gut lief, was gefehlt hat und ein Tipp für morgen." : "Die Bewertung braucht Claude. Hinterlege dafür deinen API-Schlüssel unter Profil → KI-Einstellungen."}), btn);
+  }
+  return h("div",{class:"card"}, h("h3",{text:"Tagesfeedback"}), out);
+}
+
+/* ---------------- Was esse ich noch? (Rezeptvorschläge) ---------------- */
+async function openSuggest(){ await goToday(); S.sub="suggest"; S.suggest = S.suggest || {kind:"meal", time:"30", have:"", results:null, shown:[]}; render(); window.scrollTo(0,0); }
+function remaining(){
+  const k = todayKey(), type = effType(k, S.day.type), T = dayTargets(type), t = totals();
+  return {kcal:Math.round(T.kcal-t.kcal), p:Math.round(T.protein-t.p), c:Math.round(T.carbs-t.c), f:Math.round(T.fat-t.f)};
+}
+function renderSuggest(){
+  const G = S.suggest, R = remaining(), a = S.profile.answers;
+  const out = h("div",{class:"stack"});
+  const lowKcal = R.kcal < 150;
+  const chipSet = (opts, key)=>{ const w=h("div",{class:"chips"}); opts.forEach(([v,l])=> w.append(h("button",{class:"chip"+(G[key]===v?" on":""),onclick:e=>{G[key]=v; w.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===e.currentTarget));},text:l}))); return w; };
+  const have = h("input",{id:"sg-have",value:G.have,placeholder:"z. B. Hähnchen, Reis, Brokkoli oder „etwas Süßes“",oninput:e=>G.have=e.target.value});
+  const go = h("button",{class:"primary block",onclick:()=>fetchSuggestions()}, svg(ICON.spark), G.results?"Neue Vorschläge":"Rezepte vorschlagen");
+  async function fetchSuggestions(){
+    go.disabled = true; out.replaceChildren(spinnerRow("Claude sucht passende Rezepte … das dauert meist 10–30 Sekunden."));
+    const kind = lowKcal ? "snack" : G.kind;
+    const prompt = `Du bist Ernährungscoach und Koch. Schlage 3 unterschiedliche Rezepte vor, die man selbst kochen kann.
+Person: Ziel ${GOALS[a.goal]}, Ernährungsweise: ${optLabel("diet",a.diet)}.
+Heute noch offen: ${Math.max(0,R.kcal)} kcal, ${Math.max(0,R.p)} g Protein, ${Math.max(0,R.c)} g Kohlenhydrate, ${Math.max(0,R.f)} g Fett.
+Art: ${kind==="snack"?"Snack (etwa 150–400 kcal, eiweißreich)":"vollständige Mahlzeit, die einen großen Teil der offenen Werte abdeckt, ohne sie deutlich zu überschreiten"}.
+Zeit: ${G.time==="15"?"höchstens 15 Minuten":G.time==="30"?"höchstens 30 Minuten":"egal"}.
+${G.have.trim()?`Wünsche oder Vorrat: ${G.have.trim().slice(0,300)}`:""}
+${G.shown.length?`Schlage NICHT erneut vor: ${G.shown.slice(-12).join(", ")}.`:""}
+Priorität: Protein-Ziel erreichen, Kalorien nicht überschreiten, Zutaten aus normalen deutschen Supermärkten.
+Antworte NUR mit JSON:
+{"recipes":[{"name":"","minutes":15,"why":"ein Satz, warum es passt","ingredients":[{"name":"Hähnchenbrust (roh)","grams":150,"kcal":165,"protein":35,"carbs":0,"fat":2}],"steps":["kurzer Schritt"]}]}
+Mengen für eine Portion, Nährwerte je Zutat für genau diese Menge. Höchstens 8 Zutaten und 5 Schritte pro Rezept.`;
+    try{
+      const r = await Sample.json(prompt,{modelTier:"default", cache:false});
+      G.results = (Array.isArray(r?.recipes)?r.recipes:[]).slice(0,3).map(x=>({name:String(x.name||"Rezept").slice(0,80), minutes:num(x.minutes), why:String(x.why||"").slice(0,240),
+        items:(Array.isArray(x.ingredients)?x.ingredients:[]).slice(0,12).map(i=>({name:String(i.name||"").slice(0,80), grams:num(i.grams), kcal:num(i.kcal), p:num(i.protein), c:num(i.carbs), f:num(i.fat)})).filter(i=>i.name),
+        steps:(Array.isArray(x.steps)?x.steps:[]).slice(0,6).map(st=>String(st).slice(0,240))}));
+      G.shown.push(...G.results.map(x=>x.name));
+      render();
+    }catch(e){ out.replaceChildren(h("p",{class:"warn",text:aiError(e)})); go.disabled=false; }
+  }
+  if (G.results){
+    if (!G.results.length) put(out, h("p",{class:"muted",text:"Keine Vorschläge bekommen. Versuch es noch einmal."}));
+    G.results.forEach(rc=> put(out, recipeCard(rc)));
+  }
+  return h("div",{class:"wrap"}, backBtn("Tagebuch",()=>{S.sub=null; S.tab="today"; render();}),
+    h("h1",{text:"Was esse ich noch?"}),
+    h("div",{class:"card"}, h("span",{class:"label",text:"Heute noch offen"}),
+      h("div",{class:"targets num"},
+        h("div",{}, h("span",{class:"small muted",text:"Kalorien"}), h("b",{text:fmt(Math.max(0,R.kcal))})),
+        h("div",{}, h("span",{class:"small p",text:"Protein"}), h("b",{text:fmt(Math.max(0,R.p))+" g"})),
+        h("div",{}, h("span",{class:"small c",text:"Kohlenh."}), h("b",{text:fmt(Math.max(0,R.c))+" g"}))),
+      lowKcal ? h("p",{class:"small",text:"Dein Kalorienziel ist fast erreicht. Kalono schlägt dir deshalb kleine, eiweißreiche Snacks vor."}) : null),
+    h("div",{class:"card"},
+      !lowKcal ? h("div",{class:"stack"}, h("span",{class:"label",text:"Was suchst du?"}), chipSet([["meal","Mahlzeit"],["snack","Snack"]],"kind")) : null,
+      h("div",{class:"stack"}, h("span",{class:"label",text:"Zeit"}), chipSet([["15","≤ 15 Min."],["30","≤ 30 Min."],["any","Egal"]],"time")),
+      h("label",{class:"field"},"Worauf hast du Lust, oder was hast du da? (optional)", have), go),
+    out);
+}
+function recipeCard(rc){
+  const tot = rc.items.reduce((a,i)=>({kcal:a.kcal+i.kcal,p:a.p+i.p,c:a.c+i.c,f:a.f+i.f}),{kcal:0,p:0,c:0,f:0});
+  const area = h("div",{class:"stack"});
+  const card = h("div",{class:"card recipe"},
+    h("div",{class:"row between",style:"align-items:flex-start"}, h("h3",{text:rc.name}), rc.minutes? h("span",{class:"tag",text:fmt(rc.minutes)+" Min."}):null),
+    rc.why ? h("p",{class:"small muted",text:rc.why}) : null,
+    h("div",{class:"tot num",style:"padding-top:0"}, h("span",{text:"1 Portion"}), h("span",{text:fmt(tot.kcal)+" kcal"})), pfc(tot),
+    h("span",{class:"label",text:"Zutaten"}), h("ul",{}, rc.items.map(i=>h("li",{text:`${fmt(i.grams)} g ${i.name}`}))),
+    rc.steps.length ? h("span",{class:"label",text:"Zubereitung"}) : null,
+    rc.steps.length ? h("ol",{}, rc.steps.map(x=>h("li",{text:x}))) : null,
+    area);
+  put(area, h("div",{class:"row wrapit"},
+    h("button",{class:"primary sm",onclick:()=>{
+      area.replaceChildren(h("span",{class:"label",text:"In welche Mahlzeit?"}), mealChips(),
+        itemsEditor(rc.items.map(i=>({name:i.name, grams:i.grams||100, per100:per100From(i,i.grams||100)})), {source:"suggest", title:"Eintragen", note:"Passe die Mengen an das an, was du wirklich gegessen hast."}));
+    }},"Eintragen"),
+    h("button",{class:"sm",onclick:e=>{
+      S.mymeals = [{id:uid(), kind:"recipe", name:rc.name, items:rc.items.map(i=>({...i})), portions:1, cooked:null, steps:rc.steps}, ...S.mymeals.filter(m=>m.name!==rc.name)];
+      saveList("mymeals", S.mymeals); e.currentTarget.disabled=true; e.currentTarget.textContent="Gespeichert"; toast("Rezept gespeichert. Du findest es unter Erfassen → Suche.");
+    }},"Als Rezept speichern")));
+  return card;
+}
+
+/* ---------------- Erfassen ---------------- */
+function renderAdd(){
+  const modes = [["photo","Foto"],["text","Text"],["barcode","Barcode"],["search","Suche"]];
+  const seg = h("div",{class:"seg",role:"tablist",style:"--n:4"},
+    modes.map(([id,l])=> h("button",{class:S.addMode===id?"on":"",role:"tab","aria-selected":S.addMode===id?"true":"false",onclick:()=>{S.addMode=id;render();},text:l})));
+  const isToday = dayKey(S.date)===todayKey();
+  const body = S.addMode==="photo"?photoPanel(): S.addMode==="text"?textPanel(): S.addMode==="barcode"?barcodePanel(): searchPanel();
+  return h("div",{class:"wrap"}, header(), h("h1",{text:"Mahlzeit erfassen"}),
+    !isToday? h("p",{class:"small warn",text:"Einträge landen im "+S.date.toLocaleDateString("de-DE",{day:"numeric",month:"long"})+"."}):null,
+    h("div",{class:"card"}, h("span",{class:"label",text:"Mahlzeit"}), mealChips()), seg, body);
+}
+function fileDrop(title, sub, onFile, kind){
+  const input = h("input",{type:"file",accept:"image/*",capture:"environment",id:"file-"+kind,onchange:e=>{const f=e.target.files?.[0]; if(f) onFile(f); e.target.value="";}});
+  return h("label",{class:"drop"}, svg(kind==="barcode"?ICON.barcode:ICON.camera), h("strong",{text:title}), h("span",{class:"small muted",text:sub}), input);
+}
+function aiUnavailable(what){
+  return h("div",{class:"note stack"}, h("p",{}, h("strong",{text:(what||"Diese Funktion")+" braucht Claude. "}), "Hinterlege dafür einmal deinen Anthropic-API-Schlüssel. Die eingebaute Lebensmittelliste, der Barcode-Scanner und alle anderen Funktionen laufen auch ohne."),
+    h("button",{class:"sm",style:"align-self:flex-start",onclick:()=>{ S.tab="profile"; S.sub=null; render(); setTimeout(()=>document.getElementById("ai-card")?.scrollIntoView({block:"start"}),60); }},"KI einrichten"));
+}
+function photoPanel(){
+  const box = h("div",{class:"card"});
+  if (!Sample || !canImages){ put(box, aiUnavailable("Die Bildanalyse")); return box; }
+  let blob=null;
+  const out = h("div",{});
+  const note = h("textarea",{id:"photo-note",placeholder:"Optional: Hinweise, z. B. „ca. 200 g Reis, mit Olivenöl gebraten“"});
+  const go = h("button",{class:"primary block",disabled:true}, "Foto analysieren");
+  const prev = h("div",{});
+  const drop = fileDrop("Foto aufnehmen oder auswählen","Am besten von schräg oben, der ganze Teller im Bild", async f=>{
+    blob = await toJpeg(f).catch(()=>null);
+    if (!blob) return toast("Dieses Bild kann nicht geöffnet werden.");
+    prev.replaceChildren(h("img",{class:"preview",src:URL.createObjectURL(blob),alt:"Dein Foto"}));
+    go.disabled=false; out.replaceChildren();
+  }, "photo");
+  go.addEventListener("click", async()=>{
+    go.disabled=true; go.replaceChildren(h("span",{class:"spinner"}),"Claude schaut sich deinen Teller an …");
+    const prompt = `Du bist ein erfahrener Ernährungsberater. Auf dem Foto ist eine Mahlzeit oder ein Lebensmittel.
+Erkenne jede einzelne Komponente, schätze ihr Gewicht in Gramm (so wie sie auf dem Teller liegt) und berechne Kalorien und Makronährstoffe für genau diese Menge. Berücksichtige sichtbares Öl, Saucen und Toppings als eigene Komponenten. Nutze Teller, Besteck und Hände als Größenreferenz.
+${note.value.trim()?`Hinweis der Person (hat Vorrang vor deiner Schätzung): ${note.value.trim().slice(0,500)}`:""}
+Antworte NUR mit JSON in diesem Format, Namen auf Deutsch:
+{"items":[{"name":"Spaghetti gekocht","grams":250,"kcal":390,"protein":14,"carbs":77,"fat":2.3}],"confidence":"niedrig|mittel|hoch","hint":"ein kurzer Satz, was die Schätzung unsicher macht"}
+Wenn auf dem Bild kein Essen ist: {"items":[],"confidence":"niedrig","hint":"Kein Essen erkannt"}`;
+    try{
+      const r = await Sample.json(prompt,{images:[blob], modelTier:"default"});
+      out.replaceChildren(itemsEditor(parseItems(r?.items), {confidence:r?.confidence, hint:r?.hint, source:"photo"}));
+    }catch(e){ out.replaceChildren(h("p",{class:"warn",text:aiError(e)})); }
+    go.disabled=false; go.replaceChildren("Erneut analysieren");
+  });
+  put(box, drop, prev, note, go, out);
+  return box;
+}
+function parseItems(arr){
+  return (Array.isArray(arr)?arr:[]).map(i=>{ const g=num(i.grams)||100; return {name:String(i.name||"Unbekannt").slice(0,80), grams:g, per100:per100From({kcal:i.kcal,p:i.protein,c:i.carbs,f:i.fat}, g)}; });
+}
+function textPanel(){
+  const box = h("div",{class:"card"});
+  if (!Sample){ put(box, aiUnavailable("Die Texterkennung")); return box; }
+  const ta = h("textarea",{id:"meal-text",placeholder:"z. B. 2 Eier, 2 Scheiben Vollkornbrot mit Butter und ein Glas Orangensaft",style:"min-height:96px"});
+  const out = h("div",{});
+  const go = h("button",{class:"primary block",onclick:async()=>{
+    const txt = ta.value.trim(); if (!txt) return toast("Schreib kurz, was du gegessen hast.");
+    go.disabled=true; out.replaceChildren(spinnerRow("Claude zerlegt deine Mahlzeit …"));
+    const prompt = `Die Person beschreibt, was sie gegessen hat: "${txt.slice(0,1500)}"
+Zerlege das in einzelne Lebensmittel. Schätze für jedes die Menge in Gramm (nutze Angaben wie „2 Scheiben“, „1 EL“, „eine Handvoll“; ohne Angabe eine übliche Portion) und berechne Kalorien und Makros für genau diese Menge. Namen auf Deutsch, mit Zubereitungsform (roh/gekocht), wenn relevant.
+Antworte NUR mit JSON: {"items":[{"name":"","grams":0,"kcal":0,"protein":0,"carbs":0,"fat":0}],"hint":"kurzer Hinweis zu deinen Annahmen"}`;
+    try{
+      const r = await Sample.json(prompt,{modelTier:"default"});
+      out.replaceChildren(itemsEditor(parseItems(r?.items), {hint:r?.hint, source:"text"}));
+    }catch(e){ out.replaceChildren(h("p",{class:"warn",text:aiError(e)})); }
+    go.disabled=false;
+  }}, "Erkennen");
+  put(box, h("label",{class:"field",for:"meal-text"},"Was hast du gegessen?"), ta,
+    h("p",{class:"small muted",text:"Tipp: Auf dem iPhone kannst du auch auf das Mikrofon der Tastatur tippen und einfach sprechen."}), go, out);
+  return box;
+}
+function itemsEditor(items, opts={}){
+  const {confidence, hint, source="photo", note, onAdded} = opts;
+  if (!items.length) return h("div",{class:"note",text: hint ? String(hint).slice(0,300) : "Es wurde nichts erkannt."});
+  const wrap = h("div",{class:"stack",style:"margin-top:8px"});
+  const list = h("div",{}), tot = h("div",{});
+  const calc = it => ({kcal:it.per100.kcal*it.grams/100, p:it.per100.p*it.grams/100, c:it.per100.c*it.grams/100, f:it.per100.f*it.grams/100});
+  const sumUp = ()=>{ const sm = items.map(calc).reduce((a,v)=>({kcal:a.kcal+v.kcal,p:a.p+v.p,c:a.c+v.c,f:a.f+v.f}),{kcal:0,p:0,c:0,f:0});
+    tot.replaceChildren(h("div",{class:"tot num"}, h("span",{text:"Gesamt"}), h("span",{text:fmt(sm.kcal)+" kcal"})), pfc(sm)); };
+  const draw = ()=>{
+    list.replaceChildren(...items.map((it,idx)=>{
+      const v = calc(it);
+      const kc = h("span",{class:"num",style:"font-weight:700;white-space:nowrap",text:fmt(v.kcal)+" kcal"});
+      const sub = h("div",{class:"small"}, pfc(v));
+      const g = h("input",{class:"g num",type:"text",inputmode:"numeric",value:String(Math.round(it.grams)),"aria-label":"Gramm "+it.name,oninput:e=>{ const n=parseNum(e.target.value); it.grams=Number.isFinite(n)?Math.max(0,n):0; const nv=calc(it); kc.textContent=fmt(nv.kcal)+" kcal"; sub.replaceChildren(pfc(nv)); sumUp(); }});
+      return h("div",{class:"item"},
+        h("div",{style:"min-width:0"}, h("input",{value:it.name,"aria-label":"Name",style:"padding:6px 8px;font-weight:600",oninput:e=>it.name=e.target.value}), sub),
+        h("div",{class:"unit"}, g, h("span",{text:"g"})),
+        h("div",{class:"row",style:"gap:4px"}, kc, h("button",{class:"icon-btn","aria-label":"Entfernen: "+it.name,onclick:()=>{items.splice(idx,1); draw();}}, svg(ICON.x))));
+    }));
+    sumUp();
+  };
+  draw();
+  const add = h("button",{class:"primary block",onclick:async()=>{
+    const valid = items.filter(i=>i.grams>0);
+    if (!valid.length) return toast("Keine Lebensmittel mit Menge übrig.");
+    add.disabled=true;
+    await addMany(valid.map(i=>({name:i.name, grams:i.grams, ...calc(i)})), source);
+    if (onAdded) onAdded(valid); else done(valid.length===1 ? "Hinzugefügt: "+valid[0].name : valid.length+" Lebensmittel hinzugefügt");
+  }}, "Zum Tagebuch hinzufügen");
+  put(wrap, 
+    h("div",{class:"row between"}, h("h3",{text:opts.title||"Erkannt"}), confidence? h("span",{class:"tag",text:"Sicherheit: "+String(confidence).slice(0,12)}):null),
+    hint? h("p",{class:"small muted",text:String(hint).slice(0,300)}):null,
+    h("p",{class:"small muted",text: note || "Passe die Grammzahlen an, falls du es genauer weißt. Die Werte rechnen sich automatisch um."}),
+    list, tot, add);
+  return wrap;
+}
+
+/* ----- Barcode ----- */
+let zxingLoading=null;
+function loadZXing(){
+  if (window.ZXing) return Promise.resolve();
+  return zxingLoading ||= new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src="vendor/zxing.min.js"; sc.onload=res; sc.onerror=()=>{zxingLoading=null; rej();}; document.head.append(sc); });
+}
+async function decodeBarcode(file){
+  if ("BarcodeDetector" in window){
+    try{ const d = new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]}); const bmp = await createImageBitmap(file); const r = await d.detect(bmp); if (r[0]?.rawValue) return r[0].rawValue; }catch(e){}
+  }
+  try{
+    await loadZXing();
+    const url = URL.createObjectURL(file); const img = new Image();
+    await new Promise((res,rej)=>{img.onload=res; img.onerror=rej; img.src=url;});
+    const sc = Math.min(1, 1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const c = document.createElement("canvas"); c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+    const Z = window.ZXing, hints = new Map();
+    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);
+    hints.set(Z.DecodeHintType.TRY_HARDER,true);
+    const reader = new Z.MultiFormatReader(); reader.setHints(hints);
+    const bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)));
+    return reader.decode(bmp).getText();
+  }catch(e){ return null; }
+}
+async function offLookup(code){
+  try{
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_de,brands,nutriments,serving_quantity`);
+    if (!r.ok) return null;
+    const j = await r.json(); const p = j?.product;
+    if (j?.status!==1 || !p) return null;
+    const n = p.nutriments || {};
+    const kcal = n["energy-kcal_100g"] ?? (n["energy_100g"]!=null ? n["energy_100g"]/4.184 : null);
+    if (kcal==null) return null;
+    const name = [String(p.brands||"").split(",")[0].trim(), String(p.product_name_de||p.product_name||"").trim()].filter(Boolean).join(" ").slice(0,80);
+    return {name, per100:cleanPer100({kcal, protein:n.proteins_100g, carbs:n.carbohydrates_100g, fat:n.fat_100g}), portion:num(p.serving_quantity)||100, known:true, source:"off"};
+  }catch(e){ return null; }
+}
+function barcodePanel(){
+  const box = h("div",{class:"card"});
+  const out = h("div",{class:"stack"});
+  let lastPhoto = null;
+  const ean = h("input",{id:"ean",inputmode:"numeric",placeholder:"z. B. 4008400401621","aria-label":"Barcode-Nummer"});
+  const drop = fileDrop("Barcode fotografieren","Barcode groß, scharf und gerade ins Bild", async f=>{
+    out.replaceChildren(spinnerRow("Lese Barcode …"));
+    lastPhoto = await toJpeg(f).catch(()=>null);
+    const code = await decodeBarcode(f);
+    if (code){ ean.value=code; lookup(code); }
+    else out.replaceChildren(h("p",{class:"warn",text:"Kein Barcode erkannt. Fotografiere ihn näher und gerader oder tippe die Nummer unter dem Strichcode ein."}));
+  }, "barcode");
+  const lookup = async code=>{
+    code = String(code).replace(/\D/g,"");
+    if (code.length<8) return out.replaceChildren(h("p",{class:"warn",text:"Eine Barcode-Nummer hat 8 oder 13 Ziffern."}));
+    const cached = await Store.soft("prod_"+code);
+    if (cached?.per100){ out.replaceChildren(productCard(code, cached, true)); return; }
+    out.replaceChildren(spinnerRow("Suche Produkt "+code+" in Open Food Facts …"));
+    const off = await offLookup(code);
+    if (off){ out.replaceChildren(productCard(code, off, false)); return; }
+    if (!Sample){ out.replaceChildren(aiUnavailable("Die Produktsuche"), productCard(code,{name:"",per100:{kcal:0,p:0,c:0,f:0},portion:100},false,true)); return; }
+    out.replaceChildren(spinnerRow("Suche Produkt "+code+" …"));
+    try{
+      const r = await Sample.json(`Barcode (EAN/GTIN): ${code}.
+${lastPhoto&&canImages?"Das Foto zeigt die Verpackung mit dem Barcode; nutze sichtbaren Produktnamen, Marke und eine eventuell sichtbare Nährwerttabelle.":""}
+Welches Lebensmittel ist das und welche Nährwerte hat es pro 100 g (bzw. 100 ml)? Wenn du das genaue Produkt nicht sicher kennst, gib die Werte eines typischen vergleichbaren Produkts an und setze "known" auf false.
+Antworte NUR mit JSON: {"name":"Marke Produktname","known":true,"kcal":0,"protein":0,"carbs":0,"fat":0,"portion":0}
+"portion" ist eine typische Portion in Gramm. Wenn du gar keine Idee hast: {"name":"","known":false}`,
+        {images: lastPhoto&&canImages?[lastPhoto]:undefined, modelTier:"default"});
+      out.replaceChildren(productCard(code, {name:String(r?.name||"").slice(0,80), per100:cleanPer100(r), portion:num(r?.portion)||100, known:!!r?.known}, false));
+    }catch(e){ out.replaceChildren(h("p",{class:"warn",text:aiError(e)})); }
+  };
+  put(box, drop, h("div",{class:"row"}, ean, h("button",{onclick:()=>lookup(ean.value),text:"Suchen"})), out);
+  return box;
+}
+function productCard(code, prod, fromCache, manual){
+  const wrap = h("div",{class:"stack"});
+  const p = {...prod.per100};
+  const name = h("input",{id:"pname",value:prod.name,placeholder:"Produktname"});
+  const field = (k,label)=> h("label",{class:"field"}, label,
+    h("input",{type:"text",inputmode:"decimal",value:fmt(p[k],1),oninput:e=>{ const v=parseNum(e.target.value); p[k]=Number.isFinite(v)?Math.max(0,v):0; pe.update(); }}));
+  const pe = portionEditor({get name(){return name.value.trim()||"Produkt "+code}, per100:p, portion:prod.portion}, async (food,grams)=>{
+    const nm = name.value.trim()||food.name;
+    await Store.set("prod_"+code,{name:nm, per100:{...p}, portion:grams});
+    if (await addEntry({name:nm, per100:{...p}}, grams, "barcode")) done("Hinzugefügt: "+nm);
+  });
+  const labelInput = h("input",{type:"file",accept:"image/*",capture:"environment",hidden:true,onchange:async e=>{
+    const f=e.target.files?.[0]; if(!f) return; lb.disabled=true; lb.replaceChildren(h("span",{class:"spinner"}),"Lese Nährwerttabelle …");
+    try{
+      const blob = await toJpeg(f,2000);
+      const r = await Sample.json(`Das Foto zeigt die Nährwerttabelle oder Verpackung eines Lebensmittels. Lies die Werte pro 100 g (oder 100 ml) exakt ab. Falls ein Produktname sichtbar ist, gib ihn an.
+Antworte NUR mit JSON: {"name":"","kcal":0,"protein":0,"carbs":0,"fat":0,"found":true}. Wenn keine Tabelle lesbar ist: {"found":false}`,{images:[blob]});
+      if (!r?.found) throw {code:"none"};
+      prod.per100 = cleanPer100(r); prod.name = name.value.trim() || String(r.name||"").slice(0,80); prod.known = true;
+      wrap.replaceWith(productCard(code, prod, false));
+      toast("Werte von der Verpackung übernommen");
+    }catch(err){ toast(err?.code==="none"?"Keine Nährwerttabelle erkannt. Fotografiere sie näher.":aiError(err)); lb.disabled=false; lb.replaceChildren("Nährwerttabelle fotografieren"); }
+  }});
+  const lb = h("button",{class:"block",onclick:()=>labelInput.click()}, "Nährwerttabelle fotografieren");
+  put(wrap, 
+    h("div",{class:"row between"}, h("span",{class:"label",text:"Barcode "+code}),
+      fromCache? h("span",{class:"tag",text:"Gespeichert"}) : prod.source==="off"? h("span",{class:"tag",text:"Open Food Facts"}) : prod.known===false? h("span",{class:"tag warn",text:"Geschätzt"}) : manual?null: h("span",{class:"tag",text:"Erkannt"})),
+    name,
+    prod.known===false ? h("div",{class:"note",text:"Dieses genaue Produkt ist nicht sicher bekannt. Die Werte stammen von einem vergleichbaren Produkt. Für genaue Werte fotografiere die Nährwerttabelle auf der Verpackung."}) : null,
+    h("span",{class:"label",text:"Pro 100 g"}),
+    h("div",{style:"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"}, field("kcal","kcal"), field("p","Protein"), field("c","Kohlenh."), field("f","Fett")),
+    Sample&&canImages? lb:null, labelInput, pe.el,
+    h("p",{class:"small muted",text:"Das Produkt wird gespeichert. Beim nächsten Scan sind die Werte sofort da."}));
+  return wrap;
+}
+
+/* ----- Portion (Gramm) ----- */
+function portionEditor(food, onAdd){
+  let grams = Math.round(food.portion||100);
+  const g = h("input",{id:"grams",class:"bigin num",type:"text",inputmode:"numeric",value:String(grams),"aria-label":"Menge in Gramm",oninput:e=>{ const v=parseNum(e.target.value); grams=Number.isFinite(v)?Math.max(0,v):0; upd(); }});
+  const vals = h("div",{});
+  const upd = ()=>{ const f=grams/100, p=food.per100;
+    vals.replaceChildren(h("div",{class:"tot num"}, h("span",{text:fmt(grams)+" g"}), h("span",{text:fmt(p.kcal*f)+" kcal"})), pfc({p:p.p*f,c:p.c*f,f:p.f*f})); };
+  const chips = h("div",{class:"chips"}, [50,100,150,200,250,300].map(v=> h("button",{class:"chip num",onclick:()=>{grams=v; g.value=String(v); upd();},text:v+" g"})));
+  const add = h("button",{class:"primary block",onclick:async()=>{ if(!grams) return toast("Bitte eine Menge in Gramm eingeben."); add.disabled=true; await onAdd(food, grams); add.disabled=false; }}, "Hinzufügen");
+  upd();
+  return {el:h("div",{class:"stack"}, h("div",{class:"unit"}, g, h("span",{text:"Gramm"})), chips, vals, add), update:upd};
+}
+/* ----- Portion (Rezept) ----- */
+function recipeStats(r){
+  const tot = r.items.reduce((a,i)=>({kcal:a.kcal+num(i.kcal),p:a.p+num(i.p),c:a.c+num(i.c),f:a.f+num(i.f),g:a.g+num(i.grams)}),{kcal:0,p:0,c:0,f:0,g:0});
+  const portions = Math.max(1, num(r.portions)||1), weight = num(r.cooked) || tot.g;
+  return {tot, portions, weight, per:{kcal:tot.kcal/portions, p:tot.p/portions, c:tot.c/portions, f:tot.f/portions, g:weight/portions}};
+}
+function recipePortionEditor(r){
+  const st = recipeStats(r);
+  let qty = 1;
+  const inp = h("input",{class:"bigin num",type:"text",inputmode:"decimal",value:"1","aria-label":"Portionen",oninput:e=>{ const v=parseNum(e.target.value); qty=Number.isFinite(v)?Math.max(0,v):0; upd(); }});
+  const vals = h("div",{});
+  const upd = ()=>{ vals.replaceChildren(h("div",{class:"tot num"}, h("span",{text:`${fmt(qty,1)} ${qty===1?"Portion":"Portionen"}${st.per.g?` · ${fmt(st.per.g*qty)} g`:""}`}), h("span",{text:fmt(st.per.kcal*qty)+" kcal"})), pfc({p:st.per.p*qty,c:st.per.c*qty,f:st.per.f*qty})); };
+  upd();
+  return h("div",{class:"stack"},
+    h("p",{class:"small muted",text:`Rezept für ${fmt(st.portions)} ${st.portions===1?"Portion":"Portionen"} · pro Portion ${fmt(st.per.kcal)} kcal, ${fmt(st.per.p)} g Protein`}),
+    h("div",{class:"unit"}, inp, h("span",{text:"Portionen"})),
+    h("div",{class:"chips"}, [0.5,1,1.5,2].map(v=>h("button",{class:"chip num",onclick:()=>{qty=v; inp.value=fmt(v,1); upd();},text:fmt(v,1)}))),
+    vals,
+    h("button",{class:"primary block",onclick:async()=>{ if(!qty) return toast("Bitte eine Portionsanzahl eingeben."); await addPortion(r.name, st.per, qty, st.per.g, "recipe"); done("Hinzugefügt: "+r.name); }},"Hinzufügen"));
+}
+
+/* ----- Suche, Favoriten, eigene Mahlzeiten, gestern ----- */
+function searchPanel(){
+  const box = h("div",{class:"card"});
+  const q = h("input",{id:"q",type:"search",placeholder:"Was hast du gegessen? z. B. Spaghetti",autocomplete:"off"});
+  const res = h("div",{class:"result-list"});
+  const detail = h("div",{});
+  const backToList = ()=>{ detail.replaceChildren(); show(); };
+  const detailHead = (title, extra)=> h("div",{class:"row between",style:"align-items:flex-start"}, h("h3",{text:title}), h("div",{class:"row",style:"gap:4px"}, extra||null, h("button",{class:"ghost sm",onclick:backToList,text:"Zurück"})));
+  const pick = food=>{
+    res.replaceChildren();
+    const fav = S.favorites.some(f=>f.name===food.name);
+    const favBtn = h("button",{class:"icon-btn"+(fav?" on":""),"aria-label":fav?"Aus Favoriten entfernen":"Als Favorit merken",title:"Favorit",onclick:()=>{ toggleFav(food); pick(food); }}, svg(fav?ICON.starOn:ICON.star));
+    detail.replaceChildren(h("div",{class:"stack"},
+      detailHead(food.name, favBtn),
+      h("p",{class:"small muted num",text:`Pro 100 g: ${fmt(food.per100.kcal)} kcal · P ${fmt(food.per100.p,1)} · K ${fmt(food.per100.c,1)} · F ${fmt(food.per100.f,1)} g`}),
+      food.note? h("p",{class:"small muted",text:food.note}):null,
+      portionEditor(food, async(f,grams)=>{ if (await addEntry(f,grams,"search")) done("Hinzugefügt: "+f.name); }).el));
+  };
+  const pickMine = m=>{
+    res.replaceChildren();
+    if (m.kind==="recipe"){
+      detail.replaceChildren(h("div",{class:"stack"}, detailHead(m.name, h("button",{class:"ghost sm",onclick:()=>openRecipe(m)}, svg(ICON.edit), "Bearbeiten")), recipePortionEditor(m)));
+    } else {
+      detail.replaceChildren(h("div",{class:"stack"}, detailHead(m.name),
+        itemsEditor(m.items.map(i=>({name:i.name, grams:num(i.grams)||100, per100:per100From(i, num(i.grams)||100)})), {source:"mymeal", title:"Enthält", note:"Mengen anpassen, falls es heute anders war."})));
+    }
+  };
+  const pickGroup = (label, es)=>{
+    res.replaceChildren();
+    detail.replaceChildren(h("div",{class:"stack"}, detailHead(label),
+      itemsEditor(es.map(e=>({name:e.name, grams:num(e.grams)||100, per100: e.per100 || per100From(e, num(e.grams)||100)})), {source:"copy", title:"Übernehmen", note:"Die Einträge kommen in die oben gewählte Mahlzeit."})));
+  };
+  const askClaude = async term=>{
+    detail.replaceChildren(spinnerRow(`Claude schlägt „${term}“ nach …`)); res.replaceChildren();
+    try{
+      const r = await Sample.json(`Lebensmittel oder Gericht: "${term.slice(0,120)}".
+Gib typische Nährwerte pro 100 g für die verzehrfertige Form an (wenn der Begriff "roh" oder "trocken" enthält, für diese Form). Bei Gerichten (z. B. Döner, Lasagne) nimm ein durchschnittliches Rezept.
+Antworte NUR mit JSON: {"name":"genauer deutscher Name","kcal":0,"protein":0,"carbs":0,"fat":0,"portion":0,"note":"kurzer Hinweis, z. B. was eine typische Portion ist"}
+"portion" ist eine typische Portion in Gramm.`,{modelTier:"quick"});
+      pick({name:String(r?.name||term).slice(0,80), per100:cleanPer100(r), portion:num(r?.portion)||100, note:String(r?.note||"").slice(0,200)});
+    }catch(e){ detail.replaceChildren(h("p",{class:"warn",text:aiError(e)})); }
+  };
+  const foodRow = (f,tag)=> h("button",{class:"food",onclick:()=>pick(f)}, h("span",{class:"grow"}, f.name, tag? h("span",{class:"small muted",text:" · "+tag}):null), h("span",{class:"k num",text:fmt(f.per100.kcal)+" kcal/100 g"}));
+  const mineRow = m=>{
+    const st = m.kind==="recipe" ? recipeStats(m) : null;
+    const kc = st ? st.per.kcal : m.items.reduce((a,i)=>a+num(i.kcal),0);
+    return h("div",{class:"listrow"},
+      h("button",{class:"food",onclick:()=>pickMine(m)}, h("span",{class:"grow"}, m.name, h("span",{class:"small muted",text: m.kind==="recipe"?" · Rezept":" · "+m.items.length+" Lebensmittel"})), h("span",{class:"k num",text:fmt(kc)+(st?" kcal/Port.":" kcal")})),
+      h("button",{class:"icon-btn","aria-label":"Löschen: "+m.name,onclick:()=>{
+        const i = S.mymeals.indexOf(m); S.mymeals.splice(i,1); saveList("mymeals",S.mymeals); show();
+        toast("Gelöscht: "+m.name,{label:"Rückgängig",fn:()=>{ S.mymeals.splice(i,0,m); saveList("mymeals",S.mymeals); show(); }});
+      }}, svg(ICON.x)));
+  };
+  const section = t=> h("span",{class:"label",style:"padding:10px 12px 4px",text:t});
+  const yesterdayBox = h("div",{class:"result-list"});
+  let yLoaded = false;
+  const loadYesterday = async()=>{
+    if (yLoaded) return; yLoaded = true;
+    const yk = dayKey(addDays(S.date,-1)); const d = await Store.soft("day_"+yk);
+    const es = Array.isArray(d?.entries) ? d.entries.filter(e=>!e.perUnit) : [];
+    if (!es.length) return;
+    yesterdayBox.replaceChildren(section("Wie gestern"), ...MEALS.map(([id,l])=>{
+      const g = es.filter(e=>e.meal===id); if (!g.length) return null;
+      return h("button",{class:"food",onclick:()=>pickGroup(l+" von gestern", g)}, h("span",{class:"grow"}, l, h("span",{class:"small muted",text:" · "+g.map(e=>e.name).slice(0,3).join(", ")+(g.length>3?" …":"")})), h("span",{class:"k num",text:fmt(g.reduce((a,e)=>a+e.kcal,0))+" kcal"}));
+    }).filter(Boolean));
+  };
+  const show = ()=>{
+    const term = q.value.trim().toLowerCase(), words = term.split(/\s+/).filter(Boolean);
+    const match = name => words.every(w=>name.toLowerCase().includes(w));
+    const kids = [];
+    const favs = S.favorites.filter(f=>!term||match(f.name));
+    const mine = S.mymeals.filter(m=>!term||match(m.name));
+    const recent = S.recent.filter(r=>(!term||match(r.name)) && !S.favorites.some(f=>f.name===r.name));
+    const local = term ? FOODS.filter(f=>words.every(w=>f.tags.includes(w))) : [];
+    if (favs.length) kids.push(section("Favoriten"), ...favs.slice(0,term?6:10).map(f=>foodRow(f)));
+    if (mine.length || !term) kids.push(h("div",{class:"row between",style:"padding-right:4px"}, section("Eigene Mahlzeiten & Rezepte"), h("button",{class:"ghost sm",onclick:()=>openRecipe(null)}, svg(ICON.plus), "Rezept")));
+    if (mine.length) kids.push(...mine.slice(0,term?6:20).map(mineRow));
+    else if (!term) kids.push(h("p",{class:"small muted",style:"padding:0 12px 6px",text:"Speichere Mahlzeiten im Tagebuch über das Lesezeichen-Symbol oder lege ein Rezept an."}));
+    if (!term) kids.push(yesterdayBox);
+    if (recent.length) kids.push(section("Zuletzt gegessen"), ...recent.slice(0,term?5:8).map(r=>foodRow({...r})));
+    if (local.length) kids.push(section("Lebensmittel"), ...local.slice(0,12).map(f=>foodRow(f)));
+    if (term){
+      if (Sample) kids.push(h("button",{class:"food",style:"color:var(--accent);font-weight:600",onclick:()=>askClaude(q.value.trim())}, h("span",{text:`„${q.value.trim()}“ von Claude nachschlagen`}), h("span",{class:"k",text:"für alles andere"})));
+      else if (!local.length && !recent.length && !favs.length) kids.push(h("p",{class:"small muted",style:"padding:6px 12px",text:"Nicht in der eingebauten Liste. Mit API-Schlüssel (Profil → KI-Einstellungen) schlägt Claude jedes Lebensmittel nach."}));
+    }
+    if (!term && !favs.length && !recent.length && !mine.length) kids.push(h("p",{class:"small muted",style:"padding:6px 12px",text:"Tippe zum Beispiel Spaghetti, Hähnchen, Skyr oder Banane. Danach gibst du einfach die Grammzahl ein."}));
+    res.replaceChildren(...kids);
+    if (!term) loadYesterday();
+  };
+  q.addEventListener("input",()=>{ detail.replaceChildren(); show(); });
+  q.addEventListener("keydown",e=>{ if(e.key!=="Enter" || !q.value.trim()) return; const words=q.value.trim().toLowerCase().split(/\s+/); if (FOODS.some(f=>words.every(w=>f.tags.includes(w))) || !Sample){ res.querySelector("button.food")?.click(); } else askClaude(q.value.trim()); });
+  show();
+  put(box, q, res, detail);
+  return box;
+}
+
+/* ---------------- Rezept-Rechner ---------------- */
+function openRecipe(m){
+  S.recipeDraft = m ? {id:m.id, name:m.name, items:m.items.map(i=>({name:i.name, grams:num(i.grams)||100, per100:per100From(i, num(i.grams)||100)})), portions:m.portions||1, cooked:m.cooked||"", steps:m.steps||[]}
+                    : {id:null, name:"", items:[], portions:4, cooked:"", steps:[]};
+  S.sub = "recipe"; render(); window.scrollTo(0,0);
+}
+function renderRecipeBuilder(){
+  const R = S.recipeDraft;
+  const calc = it => ({kcal:it.per100.kcal*it.grams/100, p:it.per100.p*it.grams/100, c:it.per100.c*it.grams/100, f:it.per100.f*it.grams/100});
+  const list = h("div",{}), sumBox = h("div",{class:"stack"});
+  const drawSum = ()=>{
+    const tot = R.items.map(calc).reduce((a,v)=>({kcal:a.kcal+v.kcal,p:a.p+v.p,c:a.c+v.c,f:a.f+v.f}),{kcal:0,p:0,c:0,f:0});
+    const g = R.items.reduce((a,i)=>a+num(i.grams),0), por = Math.max(1, num(R.portions)||1), w = num(parseNum(R.cooked))||g;
+    sumBox.replaceChildren(
+      h("div",{class:"tot num"}, h("span",{text:`Gesamt · ${fmt(g)} g roh`}), h("span",{text:fmt(tot.kcal)+" kcal"})), pfc(tot),
+      h("div",{class:"tot num"}, h("span",{text:`Pro Portion${w?` · ${fmt(w/por)} g`:""}`}), h("span",{text:fmt(tot.kcal/por)+" kcal"})), pfc({p:tot.p/por,c:tot.c/por,f:tot.f/por}));
+  };
+  const drawList = ()=>{
+    list.replaceChildren(...(R.items.length ? R.items.map((it,idx)=>{
+      const kc = h("span",{class:"num",style:"font-weight:700;white-space:nowrap",text:fmt(calc(it).kcal)+" kcal"});
+      return h("div",{class:"item"},
+        h("div",{style:"min-width:0;font-weight:600;overflow-wrap:anywhere",text:it.name}),
+        h("div",{class:"unit"}, h("input",{class:"g num",type:"text",inputmode:"numeric",value:String(Math.round(it.grams)),"aria-label":"Gramm "+it.name,oninput:e=>{ const v=parseNum(e.target.value); it.grams=Number.isFinite(v)?Math.max(0,v):0; kc.textContent=fmt(calc(it).kcal)+" kcal"; drawSum(); }}), h("span",{text:"g"})),
+        h("div",{class:"row",style:"gap:4px"}, kc, h("button",{class:"icon-btn","aria-label":"Entfernen: "+it.name,onclick:()=>{R.items.splice(idx,1); drawList();}}, svg(ICON.x))));
+    }) : [h("p",{class:"small muted",text:"Noch keine Zutaten. Tippe sie unten ein oder füge sie aus der Liste hinzu."})]));
+    drawSum();
+  };
+  drawList();
+  const name = h("input",{id:"rc-name",value:R.name,placeholder:"z. B. Chili con Carne",oninput:e=>R.name=e.target.value});
+  const portions = h("input",{class:"num",type:"text",inputmode:"numeric",value:String(R.portions),oninput:e=>{ R.portions = Math.max(1, Math.round(parseNum(e.target.value))||1); drawSum(); }});
+  const cooked = h("input",{class:"num",type:"text",inputmode:"numeric",value:String(R.cooked||""),placeholder:"optional",oninput:e=>{ R.cooked=e.target.value; drawSum(); }});
+  const ta = h("textarea",{id:"rc-text",placeholder:"z. B. 500 g Rinderhack 5 %, 1 Dose Kidneybohnen, 400 g passierte Tomaten, 1 Zwiebel, 250 g Reis (roh)"});
+  const taOut = h("div",{});
+  const parseBtn = h("button",{class:"block",disabled:!Sample,onclick:async()=>{
+    const txt = ta.value.trim(); if (!txt) return toast("Tippe zuerst Zutaten ein.");
+    parseBtn.disabled=true; taOut.replaceChildren(spinnerRow("Claude erkennt die Zutaten …"));
+    try{
+      const r = await Sample.json(`Zutatenliste eines Rezepts: "${txt.slice(0,2000)}"
+Zerlege sie in einzelne Zutaten mit Menge in Gramm (rechne „1 Dose“, „1 Zwiebel“, „2 EL“ in übliche Gramm um) und berechne Kalorien und Makros für genau diese Menge im ROHEN Zustand.
+Antworte NUR mit JSON: {"items":[{"name":"","grams":0,"kcal":0,"protein":0,"carbs":0,"fat":0}]}`,{modelTier:"default"});
+      const items = parseItems(r?.items); R.items.push(...items); ta.value=""; taOut.replaceChildren(); drawList();
+      toast(items.length+" Zutaten hinzugefügt");
+    }catch(e){ taOut.replaceChildren(h("p",{class:"warn",text:aiError(e)})); }
+    parseBtn.disabled=false;
+  }}, "Zutaten erkennen");
+  const sq = h("input",{type:"search",placeholder:"Zutat suchen, z. B. Reis","aria-label":"Zutat suchen"});
+  const sres = h("div",{class:"result-list"});
+  sq.addEventListener("input",()=>{
+    const words = sq.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return sres.replaceChildren();
+    const pool = [...S.favorites, ...S.recent, ...FOODS];
+    const seen = new Set(); const hits = pool.filter(f=>{ const t=(f.tags||f.name).toLowerCase(); if (seen.has(f.name) || !words.every(w=>t.includes(w))) return false; seen.add(f.name); return true; }).slice(0,8);
+    sres.replaceChildren(...hits.map(f=>h("button",{class:"food",onclick:()=>{ R.items.push({name:f.name, grams:f.portion||100, per100:{...f.per100}}); sq.value=""; sres.replaceChildren(); drawList(); }}, h("span",{class:"grow",text:f.name}), h("span",{class:"k",text:"+ hinzufügen"}))));
+  });
+  const save = async(logIt)=>{
+    if (!R.name.trim()) return toast("Gib dem Rezept einen Namen.");
+    if (!R.items.length) return toast("Füge mindestens eine Zutat hinzu.");
+    const rec = {id:R.id||uid(), kind:"recipe", name:R.name.trim(), portions:Math.max(1,num(R.portions)||1), cooked:num(parseNum(R.cooked))||null, steps:R.steps||[],
+      items:R.items.map(i=>{ const v=calc(i); return {name:i.name, grams:Math.round(num(i.grams)), kcal:r1(v.kcal), p:r1(v.p), c:r1(v.c), f:r1(v.f)}; })};
+    S.mymeals = [rec, ...S.mymeals.filter(m=>m.id!==rec.id && m.name!==rec.name)];
+    await saveList("mymeals", S.mymeals);
+    if (logIt){ const st=recipeStats(rec); await addPortion(rec.name, st.per, 1, st.per.g, "recipe"); done("Rezept gespeichert, 1 Portion eingetragen"); }
+    else { S.sub=null; S.tab="add"; S.addMode="search"; render(); toast("Rezept gespeichert: "+rec.name); }
+  };
+  return h("div",{class:"wrap"}, backBtn("Erfassen",()=>{S.sub=null; S.tab="add"; render();}),
+    h("h1",{text: R.id ? "Rezept bearbeiten" : "Neues Rezept"}),
+    h("div",{class:"card"}, h("label",{class:"field"},"Name",name),
+      h("div",{class:"row"}, h("label",{class:"field grow"},"Portionen",portions), h("label",{class:"field grow"},"Gewicht fertig gekocht (g)",cooked)),
+      h("p",{class:"small muted",text:"Das Gewicht nach dem Kochen ist optional. Damit stimmt die Grammzahl pro Portion, wenn du später abwiegst."})),
+    h("div",{class:"card"}, h("h3",{text:"Zutaten"}), list, sumBox),
+    h("div",{class:"card"}, h("h3",{text:"Zutaten hinzufügen"}),
+      h("label",{class:"field",for:"rc-text"},"Eintippen (Claude rechnet die Mengen um)"), ta, parseBtn, taOut,
+      h("span",{class:"label",text:"Oder aus der Liste"}), sq, sres),
+    h("div",{class:"stack"}, h("button",{class:"primary block",onclick:()=>save(true)},"Speichern und 1 Portion eintragen"), h("button",{class:"block",onclick:()=>save(false)},"Nur speichern")));
+}
+
+/* ---------------- Fortschritt ---------------- */
+function renderProgress(){
+  return h("div",{class:"wrap"}, header(streakChip()), h("h1",{text:"Fortschritt"}),
+    weightCard(), adaptCard(), weekCard(), measureCard(), photoCard());
+}
+function weightCard(){
+  const ser = trendSeries();
+  const tk = todayKey(), iso = `${tk.slice(0,4)}-${tk.slice(4,6)}-${tk.slice(6,8)}`;
+  const dateIn = h("input",{type:"date",id:"w-date",value:iso,max:iso,"aria-label":"Datum"});
+  const wIn = h("input",{id:"w-kg",type:"text",inputmode:"decimal",placeholder:"z. B. 78,4","aria-label":"Gewicht in kg"});
+  const save = h("button",{class:"primary",onclick:async()=>{
+    const w = parseNum(wIn.value); if (!(w>=35 && w<=250)) return toast("Bitte ein Gewicht zwischen 35 und 250 kg eingeben.");
+    const k = (dateIn.value||"").replace(/-/g,""); if (k.length!==8 || k>todayKey()) return toast("Bitte ein gültiges Datum wählen.");
+    await setWeight(k, w); render(); toast("Gewicht gespeichert");
+  }},"Speichern");
+  const last = ser[ser.length-1];
+  const head = h("div",{}, h("h3",{text:"Gewicht"}), h("span",{class:"small muted",text: last ? `Trend ${fmt(last.t,1)} kg · zuletzt gewogen am ${fmtDate(S.weights[S.weights.length-1].d,{day:"numeric",month:"short"})}` : "Wiege dich am besten morgens nach dem Toilettengang."}));
+  const card = h("div",{class:"card"}, head,
+    h("div",{class:"row wrapit"}, h("div",{class:"grow",style:"min-width:140px"},dateIn), h("div",{class:"unit grow",style:"min-width:120px"}, wIn, h("span",{text:"kg"})), save));
+  if (ser.length>=2){
+    const ranges = [[30,"30 Tage"],[90,"90 Tage"],[0,"Alles"]];
+    const chips = h("div",{class:"chips"}, ranges.map(([v,l])=>h("button",{class:"chip"+(S.wRange===v?" on":""),"aria-pressed":S.wRange===v?"true":"false",onclick:()=>{S.wRange=v; render();},text:l})));
+    const cut = S.wRange ? dayKey(addDays(new Date(), -S.wRange)) : "";
+    let shown = ser.filter(p=>p.d>=cut); if (shown.length<2) shown = ser.slice(-2);
+    const host = h("div",{class:"chart",tabindex:"0","aria-label":"Gewichtsverlauf. Mit den Pfeiltasten gehst du durch die Tage."});
+    drawers.push(()=>drawWeightChart(host, shown));
+    put(card, chips, host, h("div",{class:"legend"}, h("span",{}, h("i",{class:"k-dot"}),"Messung"), h("span",{}, h("i",{class:"k-line"}),"Trend (geglättet)")));
+  } else {
+    put(card, h("p",{class:"small muted",text:"Ab zwei Messungen siehst du hier deine Kurve mit geglättetem Trend. Schwankungen von 1–2 kg durch Wasser und Essen sind normal, der Trend zeigt die echte Entwicklung."}));
+  }
+  if (S.weights.length){
+    const rows = [...S.weights].reverse().slice(0,60);
+    put(card, h("details",{}, h("summary",{}, `Alle Messungen (${S.weights.length})`),
+      h("div",{class:"scroll-x"}, h("table",{class:"data"}, h("thead",{}, h("tr",{}, h("th",{text:"Datum"}), h("th",{class:"r",text:"Gewicht"}), h("th",{class:"r",text:"Trend"}), h("th",{}))),
+        h("tbody",{}, rows.map(x=>{ const tr = ser.find(p=>p.d===x.d); return h("tr",{}, h("td",{text:fmtDate(x.d,{weekday:"short",day:"numeric",month:"short",year:"2-digit"})}), h("td",{class:"r",text:fmt(x.w,1)+" kg"}), h("td",{class:"r muted",text:tr?fmt(tr.t,1)+" kg":"–"}),
+          h("td",{class:"r"}, h("button",{class:"icon-btn","aria-label":"Messung löschen",onclick:async()=>{ S.weights=S.weights.filter(y=>y!==x); await saveList("weights",S.weights); render(); toast("Messung gelöscht",{label:"Rückgängig",fn:async()=>{ S.weights.push(x); sortWeights(); await saveList("weights",S.weights); render(); }}); }}, svg(ICON.x)))); }))))));
+  }
+  return card;
+}
+function drawWeightChart(host, ser){
+  host.replaceChildren();
+  const W = Math.max(260, Math.round(host.clientWidth||320)), H = 210, pl=40, pr=58, pt=14, pb=28;
+  const vals = ser.flatMap(p=>[p.t, p.m]).filter(v=>v!=null);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi-lo < 1){ const m=(hi+lo)/2; lo=m-0.5; hi=m+0.5; }
+  const step = [0.2,0.5,1,2,5,10,20].find(st => (hi-lo)/st <= 4) || 20;
+  lo = Math.floor(lo/step)*step; hi = Math.ceil(hi/step)*step;
+  const n = ser.length, iw = W-pl-pr, ih = H-pt-pb;
+  const x = i => pl + (n===1 ? iw/2 : i*iw/(n-1));
+  const y = v => pt + (hi-v)/(hi-lo)*ih;
+  const g = s("svg",{viewBox:`0 0 ${W} ${H}`, width:W, height:H, role:"img","aria-label":`Gewichtsverlauf von ${fmtDate(ser[0].d)} bis ${fmtDate(ser[n-1].d)}, Trend zuletzt ${fmt(ser[n-1].t,1)} kg`});
+  for (let v=lo; v<=hi+1e-9; v+=step){
+    g.append(s("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"var(--line)","stroke-width":1}));
+    g.append(s("text",{x:pl-8,y:y(v)+4,"text-anchor":"end","font-size":11,fill:"var(--muted)"}, fmt(v, step<1?1:0)));
+  }
+  const ticks = [...new Set(n<=1?[0]:[0, Math.round((n-1)/3), Math.round(2*(n-1)/3), n-1])];
+  ticks.forEach(i=> g.append(s("text",{x:x(i), y:H-8, "text-anchor": i===0?"start": i===n-1?"end":"middle", "font-size":11, fill:"var(--muted)"}, fmtDate(ser[i].d))));
+  g.append(s("path",{d:ser.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(p.t).toFixed(1)).join(""), fill:"none", stroke:"var(--series)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  ser.forEach((p,i)=>{ if (p.m!=null) g.append(s("circle",{cx:x(i),cy:y(p.m),r:4,fill:"var(--series-dim)",stroke:"var(--surface)","stroke-width":2})); });
+  const last = ser[n-1];
+  g.append(s("circle",{cx:x(n-1),cy:y(last.t),r:4.5,fill:"var(--series)",stroke:"var(--surface)","stroke-width":2}));
+  g.append(s("text",{x:x(n-1)+9,y:y(last.t)+4,"font-size":12,"font-weight":700,fill:"var(--ink)"}, fmt(last.t,1)+" kg"));
+  const cross = s("line",{y1:pt,y2:H-pb,stroke:"var(--muted)","stroke-width":1,visibility:"hidden"});
+  const ring = s("circle",{r:5,fill:"var(--series)",stroke:"var(--surface)","stroke-width":2,visibility:"hidden"});
+  const hit = s("rect",{x:pl-6,y:0,width:iw+12,height:H,fill:"transparent"});
+  g.append(cross, ring, hit);
+  const tip = h("div",{class:"tip",hidden:true});
+  host.append(g, tip);
+  let cur = n-1;
+  const showAt = i=>{
+    cur = clamp(i,0,n-1); const p = ser[cur], sx = x(cur);
+    cross.setAttribute("x1",sx); cross.setAttribute("x2",sx); cross.setAttribute("visibility","visible");
+    ring.setAttribute("cx",sx); ring.setAttribute("cy",y(p.t)); ring.setAttribute("visibility","visible");
+    tip.replaceChildren(h("span",{class:"small muted",text:fmtDate(p.d,{weekday:"short",day:"numeric",month:"short"})}),
+      h("span",{class:"key"}, h("i",{class:"k-line"}), h("strong",{text:fmt(p.t,1)+" kg"}), "Trend"),
+      h("span",{class:"key"}, h("i",{class:"k-dot"}), p.m!=null ? [h("strong",{text:fmt(p.m,1)+" kg"}), "Messung"] : "keine Messung"));
+    tip.hidden = false;
+    const r = g.getBoundingClientRect(), hr = host.getBoundingClientRect(), scale = r.width/W;
+    const tw = tip.offsetWidth, left = clamp(sx*scale, tw/2+2, hr.width-tw/2-2);
+    tip.style.left = left+"px"; tip.style.top = Math.max(0, y(p.t)*scale - 14)+"px"; tip.style.transform = "translate(-50%,-100%)";
+  };
+  const hide = ()=>{ tip.hidden=true; cross.setAttribute("visibility","hidden"); ring.setAttribute("visibility","hidden"); };
+  const fromEvent = e=>{ const r = g.getBoundingClientRect(); const sx = (e.clientX - r.left) * W / r.width; showAt(Math.round((sx-pl)/(n>1?iw/(n-1):1))); };
+  hit.addEventListener("pointermove", fromEvent); hit.addEventListener("pointerdown", fromEvent);
+  host.onpointerleave = hide;
+  host.onkeydown = e=>{ if (e.key==="ArrowLeft"){ showAt(cur-1); e.preventDefault(); } else if (e.key==="ArrowRight"){ showAt(cur+1); e.preventDefault(); } else if (e.key==="Escape") hide(); };
+  host.onfocus = ()=>showAt(cur); host.onblur = hide;
+}
+function adaptCard(){
+  const P = S.profile, a = P.answers, A = analyze(), T = planTargets();
+  const card = h("div",{class:"card"}, h("h3",{text:"Automatische Anpassung"}));
+  const ser = trendSeries(), trendW = ser.length ? ser[ser.length-1].t : null;
+  if (!A.ready){
+    const needPts = Math.max(0, 4-A.pts), needDays = Math.max(0, 14-A.span);
+    const parts = [needPts ? `${needPts} ${needPts>1?"weitere Messungen":"weitere Messung"}` : "", needDays ? `${needDays} ${needDays>1?"Tage":"Tag"} Zeitraum` : ""].filter(Boolean);
+    put(card, h("p",{class:"small muted",text:`Kalono vergleicht deinen echten Gewichtstrend mit deinem Ziel und schlägt dann vor, die Kalorien anzupassen. Dafür braucht es Messungen über mindestens 14 Tage${A.since?" seit der letzten Anpassung":""}.`}),
+      parts.length ? h("p",{class:"small",text:`Noch nötig: ${parts.join(" und ")}. Am besten 3–7 Mal pro Woche wiegen.`}) : null);
+  } else {
+    const r = A.range, kg = v=> v/100*A.mean;
+    put(card, h("div",{class:"stats two"},
+      h("div",{class:"stat"}, h("span",{class:"s",text:"Dein Trend"}), h("span",{class:"v",text:signed(A.weekly,2)+" kg"}), h("span",{class:"s",text:"pro Woche"})),
+      h("div",{class:"stat"}, h("span",{class:"s",text:"Zielkorridor"}), h("span",{class:"v",style:"font-size:1.05rem",text:`${signed(kg(r[0]),2)} bis ${signed(kg(r[1]),2)}`}), h("span",{class:"s",text:"kg pro Woche"}))),
+      A.tdeeEst ? h("p",{class:"small muted",text:`Geschätzter echter Verbrauch aus Gewicht und Tagebuch: etwa ${fmt(A.tdeeEst)} kcal pro Tag (berechnet waren ${fmt(P.targets.tdee)} kcal).`}) : null);
+    const snoozed = P.adaptSnooze && P.adaptSnooze >= todayKey();
+    if (!A.delta) put(card, h("div",{class:"note"}, h("strong",{text:"Passt. "}), `Du liegst im Zielkorridor für ${GOALS[a.goal]}. Bleib bei ${fmt(T.kcal)} kcal.`));
+    else if (!snoozed){
+      const up = A.delta>0;
+      put(card, h("div",{class:"note"}, h("strong",{text:`Vorschlag: ${up?"+":"−"}${fmt(Math.abs(A.delta))} kcal pro Tag. `}),
+        up ? (a.goal==="bulk" ? "Du nimmst langsamer zu als geplant. Etwas mehr Essen, vor allem Kohlenhydrate, bringt den Muskelaufbau in Gang." : "Du verlierst schneller als geplant. Etwas mehr Essen schützt Muskeln und Leistung.")
+           : (a.goal==="bulk" ? "Du nimmst schneller zu als geplant. Weniger Überschuss hält den Fettaufbau klein." : "Es geht langsamer voran als geplant. Ein etwas größeres Defizit bringt dich wieder in den Korridor.")),
+        h("div",{class:"row wrapit"},
+          h("button",{class:"primary sm",onclick:async()=>{
+            P.adjust = (P.adjust||0)+A.delta; P.lastAdjust = todayKey(); P.adjustLog = [...(P.adjustLog||[]), {d:todayKey(), delta:A.delta, weekly:Math.round(A.weekly*100)/100}].slice(-30);
+            await Store.set("profile", P); render(); toast(`Neues Tagesziel: ${fmt(planTargets().kcal)} kcal`);
+          }}, `Übernehmen (${fmt(T.kcal+A.delta)} kcal)`),
+          h("button",{class:"ghost sm",onclick:async()=>{ P.adaptSnooze = dayKey(addDays(new Date(),7)); await Store.set("profile",P); render(); }},"Nicht jetzt")));
+    } else put(card, h("p",{class:"small muted",text:`Vorschlag pausiert bis ${fmtDate(P.adaptSnooze,{day:"numeric",month:"long"})}.`}));
+  }
+  if (P.adjust && P.lastAdjust) put(card, h("p",{class:"small muted",text:`Bisherige Anpassungen: ${signed(P.adjust,0)} kcal pro Tag (zuletzt am ${fmtDate(P.lastAdjust,{day:"numeric",month:"long"})}).`}));
+  if (trendW && Math.abs(trendW - a.weight) >= 1){
+    put(card, h("div",{class:"row between wrapit"}, h("span",{class:"small grow",text:`Dein Plan rechnet noch mit ${fmt(a.weight,1)} kg, dein Trend liegt bei ${fmt(trendW,1)} kg.`}),
+      h("button",{class:"sm",onclick:async()=>{ a.weight = Math.round(trendW*10)/10; P.targets = compute(a); await Store.set("profile",P); render(); toast("Plan auf "+fmt(a.weight,1)+" kg aktualisiert"); }},"Plan aktualisieren")));
+  }
+  return card;
+}
+function dayStatus(x){
+  if (!x.sm) return x.future ? "future" : "none";
+  if (x.sm.kcal < x.tk*0.9) return "low";
+  if (x.sm.kcal > x.tk*1.1) return "high";
+  if (x.sm.p < x.tp*0.9) return "prot";
+  return "ok";
+}
+const STATUS = {ok:["Im Ziel","var(--good)"], low:["Zu wenig","var(--warn)"], high:["Zu viel","var(--warn)"], prot:["Protein zu niedrig","var(--warn)"], none:["Nicht erfasst","var(--muted)"], future:["–","var(--line)"]};
+function weekCard(){
+  const today = new Date();
+  const start = addDays(addDays(today, -wdIdx(today)), S.weekOff*7);
+  const days = [...Array(7)].map((_,i)=>{ const d=addDays(start,i), k=dayKey(d), sm=S.summary[k]; const T = dayTargets(sm?.type ?? effType(k,null));
+    return {k, i, sm: sm&&sm.n ? sm : null, future: k>todayKey(), tk: sm?.tk ?? T.kcal, tp: sm?.tp ?? T.protein}; });
+  days.forEach(x=>x.status=dayStatus(x));
+  const logged = days.filter(x=>x.sm), past = days.filter(x=>!x.future);
+  const st = streak();
+  const avgK = avg(logged.map(x=>x.sm.kcal)), avgP = avg(logged.map(x=>x.sm.p)), avgTk = avg(past.map(x=>x.tk)), avgTp = avg(past.map(x=>x.tp));
+  const ok = logged.filter(x=>x.status==="ok").length;
+  const k0 = days[0].k, k6 = days[6].k;
+  const nav = h("div",{class:"daynav"},
+    h("button",{class:"ghost","aria-label":"Vorherige Woche",onclick:()=>{S.weekOff--; render();},text:"‹"}),
+    h("strong",{class:"small",style:"text-align:center;min-width:9.5em",text:`KW ${isoWeek(start)} · ${fmtDate(k0,{day:"numeric",month:"numeric"})}–${fmtDate(k6,{day:"numeric",month:"numeric"})}`}),
+    h("button",{class:"ghost","aria-label":"Nächste Woche",disabled:S.weekOff>=0,onclick:()=>{S.weekOff++; render();},text:"›"}));
+  const host = h("div",{class:"chart",tabindex:"0","aria-label":"Kalorien pro Tag dieser Woche"});
+  drawers.push(()=>drawWeekChart(host, days));
+  return h("div",{class:"card"},
+    h("div",{class:"row between wrapit"}, h("h3",{text:"Wochenübersicht"}), nav),
+    h("div",{class:"stats"},
+      h("div",{class:"stat"}, h("span",{class:"s",text:"Ø Kalorien"}), h("span",{class:"v",text:logged.length?fmt(avgK):"–"}), h("span",{class:"s",text:"Ziel Ø "+fmt(avgTk)})),
+      h("div",{class:"stat"}, h("span",{class:"s",text:"Ø Protein"}), h("span",{class:"v",text:logged.length?fmt(avgP)+" g":"–"}), h("span",{class:"s",text:"Ziel "+fmt(avgTp)+" g"})),
+      h("div",{class:"stat"}, h("span",{class:"s",text:"Im Ziel"}), h("span",{class:"v",text:`${ok} von ${logged.length}`}), h("span",{class:"s",text:"erfassten Tagen"})),
+      h("div",{class:"stat"}, h("span",{class:"s",text:"Serie"}), h("span",{class:"v",text:`${st.cur} ${st.cur===1?"Tag":"Tage"}`}), h("span",{class:"s",text:"Rekord "+st.best}))),
+    host,
+    h("div",{class:"legend"}, h("span",{}, h("i",{class:"k-bar"}),"Gegessen"), h("span",{}, h("i",{class:"k-tick"}),"Tagesziel")),
+    h("details",{}, h("summary",{},"Tage als Tabelle"),
+      h("div",{class:"scroll-x"}, h("table",{class:"data"}, h("thead",{}, h("tr",{}, h("th",{text:"Tag"}), h("th",{class:"r",text:"kcal"}), h("th",{class:"r",text:"Protein"}), h("th",{text:"Status"}))),
+        h("tbody",{}, days.map(x=>h("tr",{}, h("td",{text:`${DAYS_SHORT[x.i]} ${fmtDate(x.k,{day:"numeric",month:"numeric"})}`}),
+          h("td",{class:"r",text:x.sm?`${fmt(x.sm.kcal)} / ${fmt(x.tk)}`:"–"}), h("td",{class:"r",text:x.sm?`${fmt(x.sm.p)} / ${fmt(x.tp)} g`:"–"}),
+          h("td",{}, h("span",{class:"status"}, h("i",{style:`background:${STATUS[x.status][1]}`}), STATUS[x.status][0])))))))));
+}
+function drawWeekChart(host, days){
+  host.replaceChildren();
+  const W = Math.max(260, Math.round(host.clientWidth||320)), H = 190, pl=40, pr=8, pt=12, pb=26;
+  const maxV = Math.max(...days.map(x=>Math.max(x.sm?.kcal||0, x.tk||0)), 1000);
+  const step = [250,500,1000,2000].find(st=> maxV/st <= 4) || 2000;
+  const top = Math.ceil(maxV*1.05/step)*step;
+  const iw = W-pl-pr, ih = H-pt-pb, slot = iw/7, bw = Math.min(24, slot*0.5);
+  const y = v => pt + (1 - v/top)*ih;
+  const g = s("svg",{viewBox:`0 0 ${W} ${H}`, width:W, height:H, role:"img","aria-label":"Säulen: gegessene Kalorien pro Tag, Striche: Tagesziel"});
+  for (let v=0; v<=top+1e-9; v+=step){
+    g.append(s("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"var(--line)","stroke-width":1}));
+    g.append(s("text",{x:pl-8,y:y(v)+4,"text-anchor":"end","font-size":11,fill:"var(--muted)"}, fmt(v)));
+  }
+  const tip = h("div",{class:"tip",hidden:true});
+  const todayK = todayKey();
+  days.forEach(x=>{
+    const cx = pl + slot*x.i + slot/2, x0 = cx-bw/2;
+    if (x.sm && x.sm.kcal>0){
+      const yt = y(x.sm.kcal), y0 = y(0), r = Math.min(4, (y0-yt));
+      g.append(s("path",{d:`M${x0},${y0}V${yt+r}Q${x0},${yt} ${x0+r},${yt}H${x0+bw-r}Q${x0+bw},${yt} ${x0+bw},${yt+r}V${y0}Z`, fill:"var(--series)"}));
+    }
+    if (!x.future) g.append(s("line",{x1:x0-5,x2:x0+bw+5,y1:y(x.tk),y2:y(x.tk),stroke:"var(--ink)","stroke-width":2,"stroke-linecap":"round",opacity:.75}));
+    g.append(s("text",{x:cx,y:H-8,"text-anchor":"middle","font-size":11,"font-weight":x.k===todayK?700:400,fill:x.k===todayK?"var(--ink)":"var(--muted)"}, DAYS_SHORT[x.i]));
+    const hit = s("rect",{x:pl+slot*x.i,y:0,width:slot,height:H,fill:"transparent"});
+    const show = ()=>{
+      tip.replaceChildren(h("span",{class:"small muted",text:fmtDate(x.k,{weekday:"short",day:"numeric",month:"short"})}),
+        h("strong",{text: x.sm ? fmt(x.sm.kcal)+" kcal" : (x.future?"Noch nicht erreicht":"Nicht erfasst")}),
+        h("span",{class:"muted",text:`Ziel ${fmt(x.tk)} kcal${x.sm?` · Protein ${fmt(x.sm.p)}/${fmt(x.tp)} g`:""}`}));
+      tip.hidden=false;
+      const sc = g.getBoundingClientRect().width/W, hr = host.getBoundingClientRect(), tw = tip.offsetWidth;
+      tip.style.left = clamp(cx*sc, tw/2+2, hr.width-tw/2-2)+"px"; tip.style.top = Math.max(0, y(Math.max(x.sm?.kcal||0, x.tk))*sc - 10)+"px"; tip.style.transform="translate(-50%,-100%)";
+    };
+    hit.addEventListener("pointerenter", show); hit.addEventListener("pointerdown", show);
+    g.append(hit);
+  });
+  host.append(g, tip);
+  host.onpointerleave = ()=>{ tip.hidden=true; };
+  host.onblur = ()=>{ tip.hidden=true; };
+}
+const MEAS = [["chest","Brust"],["arm","Oberarm"],["waist","Bauch"],["thigh","Oberschenkel"]];
+function measureCard(){
+  const inputs = Object.fromEntries(MEAS.map(([k])=>[k, h("input",{id:"m-"+k,type:"text",inputmode:"decimal",placeholder:"cm"})]));
+  const save = h("button",{class:"primary block",onclick:async()=>{
+    const rec = {d:todayKey()}; let any=false;
+    for (const [k] of MEAS){ const v = parseNum(inputs[k].value); if (Number.isFinite(v)){ if (v<10||v>250) return toast("Bitte Werte zwischen 10 und 250 cm eingeben."); rec[k]=r1(v); any=true; } }
+    if (!any) return toast("Trag mindestens ein Maß ein.");
+    const prevToday = S.measures.find(m=>m.d===rec.d) || {};
+    S.measures = [...S.measures.filter(m=>m.d!==rec.d), {...prevToday, ...rec}].sort((a,b)=>a.d<b.d?-1:1);
+    await saveList("measures", S.measures); render(); toast("Maße gespeichert");
+  }},"Heute speichern");
+  const card = h("div",{class:"card"}, h("h3",{text:"Körpermaße"}),
+    h("p",{class:"small muted",text:"Miss immer an derselben Stelle, morgens und entspannt. Oberarm: dickste Stelle, nicht angespannt. Bauch: auf Höhe des Bauchnabels."}),
+    h("div",{style:"display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"}, MEAS.map(([k,l])=>h("label",{class:"field"}, l+" (cm)", inputs[k]))), save);
+  if (S.measures.length){
+    const first = k=> S.measures.find(m=>m[k]!=null)?.[k], lastV = k=> [...S.measures].reverse().find(m=>m[k]!=null)?.[k];
+    put(card, h("div",{class:"scroll-x"}, h("table",{class:"data"}, h("thead",{}, h("tr",{}, h("th",{text:"Maß"}), h("th",{class:"r",text:"Start"}), h("th",{class:"r",text:"Aktuell"}), h("th",{class:"r",text:"Veränderung"}))),
+      h("tbody",{}, MEAS.map(([k,l])=>{ const a=first(k), b=lastV(k); return h("tr",{}, h("td",{text:l}), h("td",{class:"r",text:a!=null?fmt(a,1):"–"}), h("td",{class:"r",text:b!=null?fmt(b,1):"–"}), h("td",{class:"r",text:(a!=null&&b!=null)?signed(b-a,1)+" cm":"–"})); })))),
+      h("details",{}, h("summary",{},`Verlauf (${S.measures.length} ${S.measures.length===1?"Messung":"Messungen"})`),
+        h("div",{class:"scroll-x"}, h("table",{class:"data"}, h("thead",{}, h("tr",{}, h("th",{text:"Datum"}), ...MEAS.map(([,l])=>h("th",{class:"r",text:l})), h("th",{}))),
+          h("tbody",{}, [...S.measures].reverse().map(m=>h("tr",{}, h("td",{text:fmtDate(m.d,{day:"numeric",month:"short",year:"2-digit"})}), ...MEAS.map(([k])=>h("td",{class:"r",text:m[k]!=null?fmt(m[k],1):"–"})),
+            h("td",{class:"r"}, h("button",{class:"icon-btn","aria-label":"Messung löschen",onclick:async()=>{ S.measures=S.measures.filter(x=>x!==m); await saveList("measures",S.measures); render(); }}, svg(ICON.x))))))))));
+  }
+  return card;
+}
+const POSES = [["front","Vorne"],["side","Seite"],["back","Hinten"]];
+function photoCard(){
+  const card = h("div",{class:"card"}, h("h3",{text:"Fortschrittsfotos"}));
+  const chips = h("div",{class:"chips"}, POSES.map(([v,l])=>h("button",{class:"chip"+(S.pose===v?" on":""),"aria-pressed":S.pose===v?"true":"false",onclick:()=>{S.pose=v; render();},text:l})));
+  const status = h("div",{});
+  const input = h("input",{type:"file",accept:"image/*",id:"progress-photo",onchange:async e=>{
+    const f = e.target.files?.[0]; e.target.value=""; if (!f) return;
+    status.replaceChildren(spinnerRow("Foto wird gespeichert …"));
+    try{
+      const blob = await toJpeg(f, 1600); if (!blob) throw {code:"invalid_request"};
+      const res = await Assets.upload(blob, {type:"image/jpeg"});
+      S.photos.push({d:todayKey(), id:res.id, pose:S.pose}); await saveList("photos", S.photos);
+      render(); toast("Foto gespeichert");
+    }catch(err){ status.replaceChildren(h("p",{class:"warn",text: err?.code==="quota_or_state" ? "Der Speicher ist voll. Lösche alte Fotos und versuch es erneut." : err?.code==="too_large" ? "Das Foto ist zu groß." : "Das Foto konnte nicht gespeichert werden. Bitte erneut versuchen."})); }
+  }});
+  put(card, h("p",{class:"small muted",text:"Gleiches Licht, gleiche Pose, am besten morgens. So siehst du Veränderungen, die die Waage nicht zeigt."}),
+    chips, h("label",{class:"drop",style:"padding:16px"}, svg(ICON.camera), h("strong",{text:`Foto „${POSES.find(p=>p[0]===S.pose)[1]}“ hinzufügen`}), input), status);
+  const mine = S.photos.filter(p=>p.pose===S.pose).sort((a,b)=>a.d<b.d?-1:1);
+  if (mine.length>=2){
+    const a = mine[0], b = mine[mine.length-1];
+    put(card, h("span",{class:"label",text:"Vergleich"}), h("div",{class:"compare"},
+      h("figure",{}, h("img",{src:photoSrc(a.id),alt:"Erstes Foto vom "+fmtDate(a.d),loading:"lazy"}), h("figcaption",{class:"small muted",text:"Start · "+fmtDate(a.d,{day:"numeric",month:"short",year:"numeric"})})),
+      h("figure",{}, h("img",{src:photoSrc(b.id),alt:"Neuestes Foto vom "+fmtDate(b.d),loading:"lazy"}), h("figcaption",{class:"small muted",text:"Aktuell · "+fmtDate(b.d,{day:"numeric",month:"short",year:"numeric"})}))));
+  }
+  if (S.photos.length){
+    const all = [...S.photos].sort((a,b)=>a.d<b.d?1:-1);
+    put(card, h("span",{class:"label",text:`Alle Fotos (${all.length})`}), h("div",{class:"photo-grid"}, all.map(p=>h("button",{onclick:()=>openPhoto(p),"aria-label":`Foto ${POSES.find(x=>x[0]===p.pose)?.[1]||""} vom ${fmtDate(p.d)} öffnen`},
+      h("img",{src:photoSrc(p.id),alt:"",loading:"lazy"}), h("span",{text:fmtDate(p.d)})))));
+  }
+  put(card, h("p",{class:"small muted",text:"Die Fotos bleiben auf deinem Handy und werden nirgendwo hochgeladen. Sichere sie ab und zu über Profil → Datensicherung."}));
+  return card;
+}
+function openPhoto(p){
+  let confirm = false;
+  const ov = h("div",{class:"overlay",role:"dialog","aria-modal":"true","aria-label":"Foto"});
+  const onKey = e=>{ if (e.key==="Escape") close(); };
+  const close = ()=>{ ov.remove(); document.removeEventListener("keydown", onKey); };
+  const draw = ()=> ov.replaceChildren(
+    h("img",{src:photoSrc(p.id),alt:"Fortschrittsfoto vom "+fmtDate(p.d)}),
+    h("p",{text:`${POSES.find(x=>x[0]===p.pose)?.[1]||""} · ${fmtDate(p.d,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}`}),
+    h("div",{class:"bar"},
+      confirm ? h("button",{style:"background:var(--warn);border-color:var(--warn);color:var(--bg)",onclick:async()=>{
+        try{ await Assets.delete(p.id); }catch(e){ if (e?.code!=="invalid_request"){ toast("Löschen fehlgeschlagen. Bitte erneut versuchen."); return; } }
+        S.photos = S.photos.filter(x=>x!==p); await saveList("photos", S.photos); close(); render(); toast("Foto gelöscht");
+      }},"Endgültig löschen") : h("button",{onclick:()=>{confirm=true; draw();}},"Löschen"),
+      h("button",{class:"primary",onclick:close},"Schließen")));
+  draw(); document.body.append(ov); document.addEventListener("keydown", onKey);
+  ov.addEventListener("click", e=>{ if (e.target===ov) close(); });
+}
+
+/* ---------------- Coach ---------------- */
+const COACH_HELLO = "Hi! Ich bin dein Ernährungscoach. Ich kenne deine Ziele, dein Tagebuch von heute und deine letzte Woche. Frag mich alles rund um Essen, Protein, Supplements oder Training.";
+function coachContext(){
+  const a = S.profile.answers, k = todayKey(), isToday = dayKey(S.date)===k;
+  const es = isToday ? S.day.entries : [];
+  const type = effType(k, isToday ? S.day.type : null), T = dayTargets(type), t = dayTotals(es);
+  const ser = trendSeries(), A = analyze(), st = streak();
+  const last7 = [...Array(7)].map((_,i)=>S.summary[dayKey(addDays(new Date(),-i-1))]).filter(x=>x?.n);
+  const now = new Date();
+  return [
+    `Heute ist ${now.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}, ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")} Uhr. Tagestyp: ${type==="train"?"Trainingstag":type==="rest"?"Ruhetag":"nicht festgelegt"}.`,
+    `Person: ${a.sex==="m"?"männlich":"weiblich"}, ${a.age} Jahre, ${a.height} cm, Plan-Gewicht ${fmt(a.weight,1)} kg${a.bodyfat!=null?`, Körperfett ${fmt(a.bodyfat,1)} %`:""}. Gewichtstrend: ${ser.length?fmt(ser[ser.length-1].t,1)+" kg":"keine Messungen"}${A.ready?`, ${signed(A.weekly,2)} kg pro Woche`:""}.`,
+    `Ziel: ${GOALS[a.goal]}${a.pace?` (${optLabel("pace",a.pace)})`:""}${a.targetWeight?`, Zielgewicht ${fmt(a.targetWeight,1)} kg`:""}. Krafttraining-Erfahrung: ${optLabel("exp",a.exp)}. Training: ${optLabel("days",a.days)} pro Woche${a.trainType?", "+optLabel("trainType",a.trainType):""}. Alltag: ${optLabel("job",a.job)}, ${optLabel("steps",a.steps)} Schritte. Schlaf: ${optLabel("sleep",a.sleep)}. Ernährungsweise: ${optLabel("diet",a.diet)}. Mahlzeiten pro Tag: ${optLabel("meals",a.meals)}. Schwierigkeiten: ${(a.challenge||[]).map(c=>optLabel("challenge",c)).join(", ")||"keine angegeben"}.`,
+    `Tagesziel heute: ${T.kcal} kcal, ${T.protein} g Protein, ${T.carbs} g Kohlenhydrate, ${T.fat} g Fett.`,
+    `Heute gegessen: ${Math.round(t.kcal)} kcal, ${fmt(t.p)} g Protein, ${fmt(t.c)} g Kohlenhydrate, ${fmt(t.f)} g Fett.${es.length?" Einträge: "+es.slice(0,30).map(e=>`${MEAL_LABEL[e.meal]}: ${e.name}${e.grams?` ${fmt(e.grams)} g`:""} (${e.kcal} kcal, P ${fmt(e.p)} g)`).join("; "):" Noch keine Einträge."}`,
+    `Letzte 7 Tage: ${last7.length} von 7 erfasst${last7.length?`, Ø ${fmt(avg(last7.map(x=>x.kcal)))} kcal, Ø ${fmt(avg(last7.map(x=>x.p)))} g Protein`:""}. Serie: ${st.cur} Tage.`
+  ].join("\n");
+}
+const COACH_RULES = `Du bist der persönliche Ernährungscoach in der App „Kalono“. Die Person trackt ihre Ernährung, meist mit dem Ziel Muskelaufbau.
+- Antworte auf Deutsch, duze die Person, motivierend und ehrlich.
+- Kurz und konkret: meist 3–8 Sätze oder eine kurze Liste. Nenne konkrete Lebensmittel und Mengen in Gramm.
+- Nutze die Daten unten und erfinde keine Einträge.
+- Formatierung nur mit "- " für Listen und **fett** für Wichtiges. Keine Tabellen, keine Überschriften.
+- Keine medizinischen Diagnosen. Bei Erkrankungen, Essstörungen oder Medikamenten auf eine Ärztin oder einen Arzt verweisen.`;
+let chatCtl = null;
+function chatView(msgs, {placeholder, onSend, busyRef}){
+  const list = h("div",{class:"chat","aria-live":"polite"});
+  const bubble = m=>{ const b = h("div",{class:"msg "+(m.role==="user"?"me":"ai")}); if (m.role==="user") b.append(h("p",{text:m.content})); else if (m.pending && !m.content) b.append(spinnerRow("Denkt nach …")); else b.append(richText(m.content)); if (m.error) b.append(h("p",{class:"small warn",text:m.error})); return b; };
+  const draw = ()=> list.replaceChildren(...msgs.map(bubble));
+  draw();
+  const ta = h("textarea",{id:"chat-input",placeholder,rows:"1","aria-label":"Nachricht",onkeydown:e=>{ if (e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); } }});
+  const sendBtn = h("button",{class:"primary","aria-label":"Senden",onclick:()=>send()}, svg(ICON.send));
+  const stopBtn = h("button",{"aria-label":"Stopp",hidden:true,onclick:()=>chatCtl?.abort()}, svg(ICON.stop));
+  async function send(text){
+    const txt = (text ?? ta.value).trim(); if (!txt || busyRef.busy) return;
+    if (!Sample){ toast("Der Coach braucht Claude. Hinterlege deinen API-Schlüssel unter Profil → KI-Einstellungen."); return; }
+    ta.value=""; busyRef.busy = true; sendBtn.hidden = true; stopBtn.hidden = false;
+    msgs.push({role:"user", content:txt});
+    const pend = {role:"assistant", content:"", pending:true}; msgs.push(pend); draw();
+    let el = list.lastChild; el.scrollIntoView({block:"nearest"});
+    chatCtl = new AbortController();
+    try{
+      const r = await onSend(msgs.filter(m=>m!==pend), {signal:chatCtl.signal, onText:({text})=>{ pend.content=text; el.replaceChildren(richText(text)); }});
+      pend.content = r.text;
+    }catch(e){ pend.content = e?.text || ""; if (e?.code!=="cancelled") pend.error = aiError(e); }
+    pend.pending = false;
+    if (!pend.content && !pend.error) msgs.splice(msgs.indexOf(pend),1);
+    busyRef.busy = false; sendBtn.hidden = false; stopBtn.hidden = true; draw();
+    busyRef.after && busyRef.after();
+  }
+  return {el:h("div",{class:"stack"}, list, h("div",{class:"composer"}, ta, sendBtn, stopBtn)), send, draw};
+}
+const coachBusy = {busy:false};
+function renderCoach(){
+  if (!S.chat.length) S.chat = [{role:"assistant", content:COACH_HELLO}];
+  coachBusy.after = ()=> Store.set("chat",{items:S.chat.filter(m=>!m.pending && m.content && !m.error).map(({role,content})=>({role,content})).slice(-40)});
+  const cv = chatView(S.chat, {placeholder:"Frag deinen Coach …", busyRef:coachBusy, onSend:(msgs,opts)=>{
+    const turns = [{role:"user", content:COACH_RULES+"\n\nDaten der Person (aktuell):\n"+coachContext()}, ...msgs.filter(m=>m.content && !m.error).slice(-16).map(({role,content})=>({role,content}))];
+    return Sample(turns, {...opts, cache:false});
+  }});
+  const quick = ["Wie komme ich heute noch auf mein Protein?","Wie lief meine letzte Woche?","Ist Kreatin sinnvoll für mich?","Was esse ich vor und nach dem Training?"];
+  const planCard = h("div",{class:"card"},
+    h("div",{class:"row",style:"align-items:flex-start"}, h("span",{style:"color:var(--accent);display:flex"}, svg(ICON.cart)), h("div",{class:"grow"}, h("h3",{text:"Wochenplan & Einkaufsliste"}),
+      h("p",{class:"small muted",text:"Sag dem Coach dein Budget und was du gern isst. Er gibt dir Tipps und erstellt dann einen Essensplan für 7 Tage mit Einkaufsliste zum Abhaken."}))),
+    S.plan ? h("button",{class:"primary block",onclick:()=>{S.sub="plan"; S.planTab="days"; render(); window.scrollTo(0,0);}},"Meinen Wochenplan ansehen") : null,
+    h("button",{class: S.plan?"block":"primary block",disabled:!Sample,onclick:()=>{ S.planChat = [{role:"assistant", content:PLAN_HELLO}]; S.sub="planchat"; render(); window.scrollTo(0,0); }}, S.plan?"Neuen Plan erstellen":"Wochenplan erstellen"));
+  return h("div",{class:"wrap"}, header(),
+    h("div",{class:"row between"}, h("h1",{text:"Coach"}), S.chat.length>1 ? h("button",{class:"ghost sm",onclick:()=>{ if (coachBusy.busy) return; S.chat=[]; Store.set("chat",{items:[]}); render(); }},"Verlauf löschen") : null),
+    !Sample ? aiUnavailable("Der Coach") : null,
+    cv.el,
+    h("div",{class:"chips"}, h("button",{class:"chip",onclick:()=>openSuggest()},"Rezeptideen für heute"), quick.map(q=>h("button",{class:"chip",onclick:()=>cv.send(q)},q))),
+    planCard);
+}
+const PLAN_HELLO = "Super, lass uns deine Woche planen! Erzähl mir kurz:\n- Wie viel Budget hast du für die Woche (in Euro)?\n- Was isst du gern, was gar nicht?\n- Kochst du lieber einmal vor (Meal Prep) oder jeden Tag frisch, und wie viel Zeit hast du dafür?";
+const PLAN_RULES = `Du bist der Ernährungscoach in der App „Kalono“ und planst gerade mit der Person ihren Wochenplan mit Einkaufsliste.
+- Deutsch, duzen, kurz (höchstens 6 Sätze oder eine kurze Liste).
+- Gib 2–3 konkrete Tipps passend zu Budget und Wünschen (z. B. günstige Proteinquellen, Meal Prep, Saisonware, Eigenmarken).
+- Stell höchstens eine Rückfrage, wenn etwas Wichtiges fehlt (Budget, Vorlieben, Kochzeit).
+- Schreib den Plan NICHT selbst aus. Wenn du genug weißt, sag am Ende, dass die Person auf „Plan erstellen“ tippen kann.
+- Formatierung nur mit "- " für Listen und **fett**.`;
+const planBusy = {busy:false};
+function renderPlanChat(){
+  const out = h("div",{class:"stack"});
+  const hasUser = ()=> S.planChat.some(m=>m.role==="user");
+  const mk = h("button",{class:"primary block",disabled:!hasUser(),onclick:()=>generatePlan(out, mk)}, svg(ICON.spark), "Plan erstellen");
+  planBusy.after = ()=>{ mk.disabled = !hasUser(); };
+  const cv = chatView(S.planChat, {placeholder:"z. B. 50 € pro Woche, ich mag Hähnchen und Reis …", busyRef:planBusy, onSend:(msgs,opts)=>{
+    const turns = [{role:"user", content:PLAN_RULES+"\n\nDaten der Person:\n"+coachContext()}, ...msgs.filter(m=>m.content && !m.error).slice(-12).map(({role,content})=>({role,content}))];
+    return Sample(turns, {...opts, cache:false});
+  }});
+  return h("div",{class:"wrap"}, backBtn("Coach",()=>{S.sub=null; S.tab="coach"; render();}),
+    h("h1",{text:"Wochenplan erstellen"}),
+    h("p",{class:"muted",text:"Beantworte kurz die Fragen. Wenn alles gesagt ist, tippe auf „Plan erstellen“."}),
+    cv.el, mk, out);
+}
+async function generatePlan(out, btn){
+  if (planBusy.busy) return;
+  const a = S.profile.answers, T = planTargets(), sh = dayShifts(T);
+  const convo = S.planChat.filter(m=>m.content && !m.error).map(m=>(m.role==="user"?"Person: ":"Coach: ")+m.content).join("\n").slice(-6000);
+  const sc = schedule();
+  const prompt = `Erstelle einen Essensplan für 7 Tage (Montag bis Sonntag) mit Einkaufsliste für die Person aus dem Gespräch unten.
+Daten:
+${coachContext()}
+Mahlzeiten pro Tag: ${optLabel("meals",a.meals)} (verteilt auf Frühstück, Mittagessen, Abendessen und Snack). Ernährungsweise: ${optLabel("diet",a.diet)}.
+Tagesziel im Schnitt: ${T.kcal} kcal, ${T.protein} g Protein.${sc.length?` Trainingstage: ${sc.map(i=>DAYS_SHORT[i]).join(", ")} (dort etwa ${sh.train} kcal mehr, an Ruhetagen ${Math.abs(sh.rest)} kcal weniger, vor allem über Kohlenhydrate).`:""}
+Gespräch:
+${convo}
+
+Regeln:
+- Halte das Budget aus dem Gespräch ein. Schätze Preise nach deutschen Discounter-Preisen.
+- Nur 4 bis 7 verschiedene Rezepte, die sich wiederholen (Meal Prep, Reste einplanen).
+- Tagessummen nah am Tagesziel (±10 %), Protein mindestens 90 % des Ziels.
+- Einkaufsliste mit Mengen für die ganze Woche, nach Kategorien, mit geschätztem Preis in Euro.
+Antworte NUR mit JSON in genau diesem Format:
+{"title":"kurzer Titel","budget":50,"estCost":47.5,"summary":"1–2 Sätze","recipes":[{"id":"r1","name":"","slot":"Frühstück","portions":4,"minutes":20,"perPortion":{"kcal":0,"protein":0,"carbs":0,"fat":0},"ingredients":["500 g Rinderhack 5 %"],"steps":["kurzer Schritt"]}],"days":[{"day":"Mo","meals":[{"slot":"Frühstück","recipe":"r1","portions":1}]}],"shopping":[{"category":"Obst & Gemüse","items":[{"name":"Brokkoli","amount":"1 kg","price":2.5}]}],"tips":["kurzer Tipp"]}
+"slot" ist Frühstück, Mittagessen, Abendessen oder Snack. Höchstens 7 Zutaten-Zeilen und 4 Schritte pro Rezept, höchstens 30 Einkaufsposten, 7 Einträge in "days".`;
+  planBusy.busy = true; btn.disabled = true;
+  const ctl = new AbortController();
+  out.replaceChildren(h("div",{class:"card"}, spinnerRow("Claude erstellt deinen Plan … das kann bis zu einer Minute dauern."), h("button",{class:"ghost sm",style:"align-self:flex-start",onclick:()=>ctl.abort()},"Abbrechen")));
+  try{
+    const r = await Sample.json(prompt, {modelTier:"default", cache:false, signal:ctl.signal});
+    const recipes = (Array.isArray(r?.recipes)?r.recipes:[]).slice(0,10).map((x,i)=>({id:String(x.id||"r"+(i+1)), name:String(x.name||"Rezept").slice(0,80), slot:String(x.slot||"").slice(0,20), portions:num(x.portions)||1, minutes:num(x.minutes),
+      per:{kcal:num(x.perPortion?.kcal), p:num(x.perPortion?.protein), c:num(x.perPortion?.carbs), f:num(x.perPortion?.fat)},
+      ingredients:(Array.isArray(x.ingredients)?x.ingredients:[]).slice(0,12).map(v=>String(v).slice(0,120)), steps:(Array.isArray(x.steps)?x.steps:[]).slice(0,6).map(v=>String(v).slice(0,240))}));
+    const days = (Array.isArray(r?.days)?r.days:[]).slice(0,7).map(d=>({day:String(d.day||"").slice(0,12), meals:(Array.isArray(d.meals)?d.meals:[]).slice(0,6).map(m=>({slot:String(m.slot||"").slice(0,20), recipe:String(m.recipe||""), portions:num(m.portions)||1}))}));
+    const shopping = (Array.isArray(r?.shopping)?r.shopping:[]).slice(0,12).map(c=>({category:String(c.category||"Sonstiges").slice(0,40), items:(Array.isArray(c.items)?c.items:[]).slice(0,25).map(i=>({name:String(i.name||"").slice(0,80), amount:String(i.amount||"").slice(0,30), price:num(i.price)}))}));
+    if (!recipes.length || !days.length) throw {code:"invalid_json"};
+    S.plan = {title:String(r.title||"Dein Wochenplan").slice(0,80), budget:num(r.budget), estCost:num(r.estCost), summary:String(r.summary||"").slice(0,400), tips:(Array.isArray(r.tips)?r.tips:[]).slice(0,5).map(x=>String(x).slice(0,240)),
+      recipes, days, shopping, checked:{}, created:todayKey()};
+    await Store.set("plan", S.plan);
+    planBusy.busy = false; S.sub="plan"; S.planTab="days"; render(); window.scrollTo(0,0); toast("Dein Wochenplan ist fertig");
+  }catch(e){ planBusy.busy = false; btn.disabled = false; out.replaceChildren(h("p",{class:"warn",text: e?.code==="invalid_json" ? "Der Plan kam unvollständig an. Bitte noch einmal auf „Plan erstellen“ tippen." : aiError(e)})); }
+}
+const SLOT_MEAL = {"Frühstück":"breakfast","Mittagessen":"lunch","Abendessen":"dinner","Snack":"snack"};
+function renderPlan(){
+  const P = S.plan;
+  const byId = Object.fromEntries(P.recipes.map(r=>[r.id,r]));
+  const seg = h("div",{class:"seg",role:"tablist",style:"--n:3"}, [["days","Tage"],["recipes","Rezepte"],["shop","Einkauf"]].map(([id,l])=>h("button",{class:S.planTab===id?"on":"",role:"tab","aria-selected":S.planTab===id?"true":"false",onclick:()=>{S.planTab=id; render();},text:l})));
+  let body;
+  if (S.planTab==="days"){
+    const sc = schedule();
+    body = h("div",{class:"card"}, P.days.map(d=>{
+      const tot = d.meals.reduce((a,m)=>{ const r=byId[m.recipe]; return r?{kcal:a.kcal+r.per.kcal*m.portions, p:a.p+r.per.p*m.portions}:a; },{kcal:0,p:0});
+      const di = DAYS_SHORT.indexOf(d.day.slice(0,2)); const tt = dayTargets(sc.length && di>=0 ? (sc.includes(di)?"train":"rest") : null);
+      return h("div",{class:"plan-day"},
+        h("div",{class:"row between wrapit"}, h("strong",{text: di>=0 ? DAYS_LONG[di] : d.day}), h("span",{class:"small muted num",text:`${fmt(tot.kcal)} / ${fmt(tt.kcal)} kcal · ${fmt(tot.p)} g Protein`})),
+        d.meals.map(m=>{ const r = byId[m.recipe]; return h("div",{class:"plan-meal"}, h("span",{class:"small muted",text:m.slot}),
+          h("button",{onclick:()=>{S.planTab="recipes"; render(); setTimeout(()=>document.getElementById("rec-"+m.recipe)?.scrollIntoView({block:"start"}),50);}}, (r?r.name:"–")+(m.portions!==1?` (${fmt(m.portions,1)}×)`:"")),
+          h("span",{class:"small num",text:r?fmt(r.per.kcal*m.portions)+" kcal":""})); }));
+    }));
+  } else if (S.planTab==="recipes"){
+    body = h("div",{class:"stack"}, P.recipes.map(r=>h("div",{class:"card recipe",id:"rec-"+r.id},
+      h("div",{class:"row between",style:"align-items:flex-start"}, h("h3",{text:r.name}), h("span",{class:"tag",text:`${r.slot||"Rezept"}${r.minutes?` · ${fmt(r.minutes)} Min.`:""}`})),
+      h("div",{class:"tot num",style:"padding-top:0"}, h("span",{text:`Pro Portion · ergibt ${fmt(r.portions)}`}), h("span",{text:fmt(r.per.kcal)+" kcal"})), pfc(r.per),
+      h("span",{class:"label",text:"Zutaten (für alle Portionen)"}), h("ul",{}, r.ingredients.map(x=>h("li",{text:x}))),
+      r.steps.length ? h("span",{class:"label",text:"Zubereitung"}) : null, r.steps.length ? h("ol",{}, r.steps.map(x=>h("li",{text:x}))) : null,
+      h("div",{class:"row wrapit"},
+        h("button",{class:"primary sm",onclick:async()=>{ await goToday(); await addPortion(r.name, r.per, 1, null, "plan", SLOT_MEAL[r.slot]||defaultMeal()); done("Eingetragen: "+r.name); }},"1 Portion eintragen"),
+        h("button",{class:"sm",onclick:e=>{
+          S.mymeals = [{id:uid(), kind:"recipe", name:r.name, portions:1, cooked:null, steps:r.steps, items:[{name:r.name+" (1 Portion)", grams:0, kcal:r.per.kcal, p:r.per.p, c:r.per.c, f:r.per.f}]}, ...S.mymeals.filter(m=>m.name!==r.name)];
+          saveList("mymeals",S.mymeals); e.currentTarget.disabled=true; e.currentTarget.textContent="Gespeichert"; toast("Rezept gespeichert");
+        }},"Als Rezept speichern")))));
+  } else {
+    const all = P.shopping.flatMap((c,ci)=>c.items.map((it,ii)=>({...it, key:ci+"-"+ii})));
+    const total = all.reduce((a,i)=>a+i.price,0), doneN = all.filter(i=>P.checked[i.key]).length;
+    const copyText = P.shopping.map(c=>c.category+":\n"+c.items.map(i=>`- ${i.amount?i.amount+" ":""}${i.name}`).join("\n")).join("\n\n");
+    const copyOut = h("div",{});
+    const fallback = ()=>{ const ta=h("textarea",{readonly:true,style:"min-height:160px"}); ta.value=copyText; copyOut.replaceChildren(h("p",{class:"small muted",text:"Kopieren war nicht möglich. Markiere den Text und kopiere ihn von Hand:"}), ta); ta.select(); };
+    const copy = ()=>{ try{ const pr = navigator.clipboard?.writeText(copyText); if (!pr) return fallback(); pr.then(()=>toast("Einkaufsliste kopiert"), fallback); }catch(e){ fallback(); } };
+    const counter = h("span",{class:"num",text:`${doneN} von ${all.length} erledigt`});
+    body = h("div",{class:"stack"},
+      h("div",{class:"card"}, h("div",{class:"row between wrapit"}, counter, h("strong",{class:"num",text:`ca. ${fmt(total,2)} €`+(P.budget?` · Budget ${fmt(P.budget,0)} €`:"")})),
+        h("div",{class:"row wrapit"}, h("button",{class:"sm",onclick:copy},"Liste kopieren"),
+          doneN ? h("button",{class:"ghost sm",onclick:()=>{ P.checked={}; Store.set("plan",P); render(); }},"Haken entfernen") : null), copyOut),
+      P.shopping.map((c,ci)=>h("div",{class:"card"}, h("h3",{text:c.category}), h("div",{}, c.items.map((it,ii)=>{ const key=ci+"-"+ii, on=!!P.checked[key];
+        let row;
+        const cb = h("input",{type:"checkbox",checked:on,"aria-label":it.name,onchange:e=>{ if (e.target.checked) P.checked[key]=true; else delete P.checked[key]; row.classList.toggle("done",e.target.checked); counter.textContent = `${all.filter(i=>P.checked[i.key]).length} von ${all.length} erledigt`; Store.set("plan",P); }});
+        row = h("label",{class:"check"+(on?" done":"")}, cb, h("span",{class:"nm"}, h("span",{text:it.name}), it.amount? h("span",{class:"small muted",text:" · "+it.amount}):null), it.price? h("span",{class:"small muted num",text:fmt(it.price,2)+" €"}):null);
+        return row; })))));
+  }
+  return h("div",{class:"wrap"}, backBtn("Coach",()=>{S.sub=null; S.tab="coach"; render();}),
+    h("div",{}, h("h1",{text:P.title}), h("p",{class:"small muted",text:`Erstellt am ${fmtDate(P.created,{day:"numeric",month:"long"})}${P.estCost?` · geschätzt ${fmt(P.estCost,2)} €`:""}`})),
+    P.summary ? h("p",{text:P.summary}) : null,
+    P.tips.length ? h("div",{class:"note"}, h("ul",{class:"explain",style:"padding-left:16px"}, P.tips.map(t=>h("li",{text:t})))) : null,
+    seg, body);
+}
+
+/* ---------------- Profil ---------------- */
+function renderProfile(){
+  const P = S.profile, a = P.answers, T = planTargets(), sh = dayShifts(T), n = trainCount();
+  const w = h("input",{id:"new-weight",type:"text",inputmode:"decimal",value:fmt(a.weight,1)});
+  const bf = h("input",{id:"new-bf",type:"text",inputmode:"decimal",value:a.bodyfat!=null?fmt(a.bodyfat,1):"",placeholder:"unbekannt"});
+  const save = h("button",{class:"primary",onclick:async()=>{
+    const nw = parseNum(w.value); if (!(nw>=35 && nw<=250)) return toast("Bitte ein Gewicht zwischen 35 und 250 kg eingeben.");
+    const nb = bf.value.trim()===""?null:parseNum(bf.value); if (nb!=null && !(nb>=3&&nb<=60)) return toast("Körperfett zwischen 3 und 60 % eingeben oder leer lassen.");
+    a.weight = nw; a.bodyfat = nb; P.targets = compute(a); P.updated = Date.now();
+    await Store.set("profile", P); if (!S.weights.some(x=>x.d===todayKey())) await setWeight(todayKey(), nw);
+    render(); toast("Ziele neu berechnet");
+  }}, "Neu berechnen");
+  const sc = schedule();
+  const wk = h("div",{class:"wk7"}, DAYS_SHORT.map((d,i)=>h("button",{class:sc.includes(i)?"on":"","aria-pressed":sc.includes(i)?"true":"false","aria-label":DAYS_LONG[i],onclick:async()=>{
+    const set = new Set(sc); set.has(i)?set.delete(i):set.add(i); a.trainDays = [...set].sort((x,y)=>x-y).map(String); await Store.set("profile",P);
+    if (S.summary[dayKey(S.date)]) await saveDay(); render(); }},d)));
+  return h("div",{class:"wrap"}, header(),
+    h("h1",{text:"Dein Plan"}),
+    h("div",{class:"card"},
+      h("div",{}, h("span",{class:"label",text:"Tagesziel · "+GOALS[a.goal]}), h("div",{class:"hero-num",text:fmt(T.kcal)}), h("span",{class:"muted",text:"kcal pro Tag im Schnitt"+(T.adj?` (inkl. ${signed(T.adj,0)} kcal Anpassung)`:"")})),
+      h("div",{class:"targets num"},
+        h("div",{}, h("span",{class:"small p",text:"Protein"}), h("b",{text:T.protein+" g"})),
+        h("div",{}, h("span",{class:"small c",text:"Kohlenh."}), h("b",{text:T.carbs+" g"})),
+        h("div",{}, h("span",{class:"small f",text:"Fett"}), h("b",{text:T.fat+" g"}))),
+      h("p",{class:"small muted num",text:`Grundumsatz ${fmt(T.bmr)} kcal · Erhaltung ${fmt(T.tdee)} kcal · Wasser ${fmt(T.water,1)} l`})),
+    n>0 && n<7 ? h("div",{class:"card"}, h("h3",{text:"Trainings- und Ruhetage"}),
+      h("p",{class:"small muted",text:"Wähle deine festen Trainingstage. Kalono stellt diese Tage im Tagebuch automatisch um. Umschalten kannst du jeden Tag auch von Hand."}),
+      wk,
+      h("div",{class:"targets num"},
+        h("div",{}, h("span",{class:"small muted",text:"Trainingstag"}), h("b",{text:fmt(T.kcal+sh.train)}), h("span",{class:"small muted",text:`${fmt(T.carbs+Math.round(sh.train/4))} g Kohlenh.`})),
+        h("div",{}, h("span",{class:"small muted",text:"Ruhetag"}), h("b",{text:fmt(T.kcal+sh.rest)}), h("span",{class:"small muted",text:`${fmt(Math.max(50,T.carbs+Math.round(sh.rest/4)))} g Kohlenh.`})),
+        h("div",{}, h("span",{class:"small muted",text:"Woche"}), h("b",{text:fmt(T.kcal)}), h("span",{class:"small muted",text:"kcal im Schnitt"}))),
+      h("p",{class:"small muted",text:`Gerechnet mit ${fmt(n,1)} Trainingstagen pro Woche. Protein und Fett bleiben gleich, nur die Kohlenhydrate wechseln.`})) : null,
+    h("div",{class:"card"}, h("h3",{text:"So wurde gerechnet"}), h("ul",{class:"explain"}, P.targets.explain.map(x=>h("li",{text:x})),
+      T.adj ? h("li",{text:`Automatische Anpassung nach deinem Gewichtstrend: ${signed(T.adj,0)} kcal pro Tag.`}) : null),
+      P.adjust ? h("button",{class:"ghost sm",style:"align-self:flex-start",onclick:async()=>{ P.adjust=0; P.lastAdjust=null; P.adjustLog=[]; await Store.set("profile",P); render(); toast("Anpassungen zurückgesetzt"); }},"Anpassungen zurücksetzen") : null),
+    h("div",{class:"card"}, h("h3",{text:"Tipps für dich"}), h("ul",{class:"explain"}, P.targets.tips.map(x=>h("li",{text:x})))),
+    h("div",{class:"card"}, h("h3",{text:"Berechnungsgrundlage"}),
+      h("p",{class:"small muted",text:"Dein tägliches Gewicht trägst du unter Fortschritt ein. Hier änderst du die Werte, mit denen der Plan rechnet."}),
+      h("div",{class:"row wrapit"}, h("label",{class:"field grow"},"Gewicht (kg)",w), h("label",{class:"field grow"},"Körperfett (%)",bf)), save),
+    h("div",{class:"card"},
+      h("p",{class:"small muted",text:`${a.sex==="m"?"Männlich":"Weiblich"} · ${a.age} Jahre · ${a.height} cm · ${fmt(a.weight,1)} kg${a.bodyfat!=null?" · "+fmt(a.bodyfat,1)+" % Körperfett":""}`}),
+      h("button",{onclick:()=>{ S.quiz={step:0, answers:JSON.parse(JSON.stringify(a)), done:false}; render(); }}, "Quiz neu machen")),
+    aiCard(), backupCard(), installCard());
+}
+
+/* ---------------- KI-Einstellungen ---------------- */
+function aiCard(){
+  const st = S.settings || {};
+  const key = h("input",{id:"api-key",class:"key-field",type:"password",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder: st.apiKey ? "Gespeichert: ••••"+st.apiKey.slice(-4) : "sk-ant-…","aria-label":"Anthropic-API-Schlüssel"});
+  const model = h("select",{id:"ai-model","aria-label":"Modell"}, MODELS.map(([id,l,d])=>h("option",{value:id, selected:(st.model||DEFAULT_MODEL)===id},`${l} · ${d}`)));
+  const status = h("div",{});
+  const saveSettings = async patch=>{ S.settings = {...S.settings, ...patch}; await Store.set("settings", S.settings); configureAI(); };
+  const test = h("button",{class:"sm",disabled:!st.apiKey,onclick:async()=>{
+    if (!Sample) return toast("Speichere zuerst einen Schlüssel.");
+    test.disabled = true; status.replaceChildren(spinnerRow("Teste die Verbindung …"));
+    try{ const r = await Sample("Antworte nur mit dem Wort OK.", {modelTier:"quick"}); status.replaceChildren(h("p",{class:"small",style:"color:var(--good);font-weight:600",text:"Verbindung steht. Claude antwortet: "+r.text.slice(0,40)})); }
+    catch(e){ status.replaceChildren(h("p",{class:"small warn",text:aiError(e)})); }
+    test.disabled = false;
+  }},"Verbindung testen");
+  return h("div",{class:"card",id:"ai-card"}, h("h3",{text:"KI-Einstellungen"}),
+    h("p",{class:"small muted",text:"Foto-Analyse, Texterkennung, Rezeptideen, Tagesfeedback, Coach und Wochenplan laufen über Claude. Dafür brauchst du einen eigenen API-Schlüssel von Anthropic. Jede Anfrage kostet ein paar Cent und wird über dein Anthropic-Konto abgerechnet."}),
+    h("ol",{class:"install-steps"},
+      h("li",{text:"Auf platform.claude.com anmelden oder ein Konto anlegen."}),
+      h("li",{text:"Unter Billing Guthaben aufladen und am besten ein monatliches Limit setzen."}),
+      h("li",{text:"Unter API Keys einen Schlüssel erstellen, kopieren und hier einfügen."})),
+    h("label",{class:"field"},"API-Schlüssel", key),
+    h("label",{class:"field"},"Modell", model),
+    h("div",{class:"row wrapit"},
+      h("button",{class:"primary sm",onclick:async()=>{
+        const v = key.value.trim();
+        if (v && !v.startsWith("sk-ant-")) return toast("Ein Anthropic-Schlüssel beginnt mit sk-ant-.");
+        await saveSettings({...(v?{apiKey:v}:{}), model:model.value}); render(); toast(v ? "Schlüssel gespeichert" : "Einstellungen gespeichert");
+      }},"Speichern"),
+      test,
+      st.apiKey ? h("button",{class:"ghost sm warn",onclick:async()=>{ const s2 = {...S.settings}; delete s2.apiKey; S.settings = s2; await Store.set("settings", s2); configureAI(); render(); toast("Schlüssel entfernt"); }},"Schlüssel entfernen") : null),
+    status,
+    h("p",{class:"small muted",text:"Der Schlüssel bleibt nur auf diesem Handy und geht ausschließlich an die Anthropic-API. Er wird nicht in Datensicherungen gespeichert. Ohne Schlüssel funktionieren Tagebuch, Suche, Barcode-Scanner (über Open Food Facts), Fortschritt und alle Rechner trotzdem."}));
+}
+/* ---------------- Datensicherung ---------------- */
+async function exportData(){
+  const keys = (await IDB.keys("kv")).filter(k=>k!=="settings");
+  const docs = {}; for (const k of keys) docs[k] = await IDB.get("kv", k);
+  const photos = [];
+  for (const p of S.photos){ const rec = await IDB.get("blobs", p.id).catch(()=>null); if (rec?.buf) photos.push({id:p.id, type:rec.type, data:await blobToB64(new Blob([rec.buf],{type:rec.type}))}); }
+  const json = JSON.stringify({app:"kalono", format:1, exported:new Date().toISOString(), docs, photos});
+  const name = `kalono-sicherung-${todayKey().slice(0,4)}-${todayKey().slice(4,6)}-${todayKey().slice(6,8)}.json`;
+  const file = new File([json], name, {type:"application/json"});
+  try{ if (navigator.canShare?.({files:[file]})){ await navigator.share({files:[file], title:"Kalono-Sicherung"}); return; } }catch(e){ if (e?.name==="AbortError") return; }
+  const a = h("a",{href:URL.createObjectURL(file), download:name}); document.body.append(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+async function importData(text){
+  const d = JSON.parse(text);
+  if (d?.app!=="kalono" || typeof d.docs!=="object") throw new Error("Das ist keine Kalono-Sicherung.");
+  const keep = await IDB.get("kv","settings").catch(()=>null);
+  await IDB.clear("kv"); await IDB.clear("blobs");
+  if (keep) await IDB.put("kv","settings", keep);
+  for (const [k,v] of Object.entries(d.docs)) if (k!=="settings") await IDB.put("kv", k, v);
+  for (const p of (Array.isArray(d.photos)?d.photos:[])){
+    const bin = atob(p.data), buf = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
+    await IDB.put("blobs", p.id, {type:p.type||"image/jpeg", buf:buf.buffer});
+  }
+}
+function backupCard(){
+  const status = h("div",{});
+  let pending = null;
+  const file = h("input",{type:"file",accept:"application/json,.json",id:"import-file",hidden:true,onchange:async e=>{
+    const f = e.target.files?.[0]; e.target.value=""; if (!f) return;
+    pending = await f.text();
+    status.replaceChildren(h("div",{class:"note stack"}, h("p",{text:`„${f.name}“ ersetzt alle Daten auf diesem Handy (dein API-Schlüssel bleibt). Fortfahren?`}),
+      h("div",{class:"row"}, h("button",{class:"ghost sm",onclick:()=>{ pending=null; status.replaceChildren(); }},"Abbrechen"),
+        h("button",{class:"primary sm",onclick:async()=>{
+          try{ await importData(pending); toast("Sicherung eingespielt"); setTimeout(()=>location.reload(), 600); }
+          catch(err){ status.replaceChildren(h("p",{class:"small warn",text:"Einspielen fehlgeschlagen: "+(err?.message||err)})); }
+        }},"Ersetzen"))));
+  }});
+  return h("div",{class:"card"}, h("h3",{text:"Datensicherung"}),
+    h("p",{class:"small muted",text:"Alle Daten liegen nur auf diesem Handy. Erstelle ab und zu eine Sicherung, zum Beispiel in iCloud Drive über „In Dateien sichern“. Löschst du die App vom Home-Bildschirm, sind die Daten sonst weg."}),
+    h("div",{class:"row wrapit"},
+      h("button",{class:"primary sm",onclick:async e=>{ const b=e.currentTarget; b.disabled=true; try{ await exportData(); }catch(err){ toast("Sicherung fehlgeschlagen."); } b.disabled=false; }},"Sicherung erstellen"),
+      h("button",{class:"sm",onclick:()=>file.click()},"Sicherung einspielen")),
+    file, status);
+}
+/* ---------------- Installation ---------------- */
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); installEvt = e; if (S.tab==="profile" && S.profile && !S.quiz) render(); });
+function installCard(){
+  const standalone = window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone) return null;
+  return h("div",{class:"card"}, h("h3",{text:"Als App installieren"}),
+    installEvt ? h("button",{class:"primary sm",style:"align-self:flex-start",onclick:async()=>{ installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt=null; render(); }},"Jetzt installieren") : null,
+    h("ol",{class:"install-steps"},
+      h("li",{text:"iPhone: Diese Seite in Safari öffnen, unten auf Teilen tippen, dann „Zum Home-Bildschirm“."}),
+      h("li",{text:"Android: In Chrome oben rechts das Menü öffnen, dann „App installieren“."})));
+}
+
+/* ---------------- Quiz ---------------- */
+function activeQs(a){ return QUESTIONS.filter(q=>!(q.skip && q.skip(a))); }
+function renderQuiz(){
+  if (!S.quiz) S.quiz = {step:-1, answers:{}, done:false};
+  const Q = S.quiz, a = Q.answers;
+  if (Q.step===-1){
+    return h("div",{class:"wrap"}, header(),
+      h("div",{class:"quiz"},
+        h("h1",{text:"Erst lernen wir dich kennen"}),
+        h("p",{class:"muted",text:"In etwa fünf Minuten beantwortest du kurze Fragen zu Körper, Training, Alltag und Zielen. Daraus berechnet Kalono deinen Kalorienbedarf und wie viel Protein, Kohlenhydrate und Fett du brauchst."}),
+        h("div",{class:"card"},
+          h("span",{class:"label",text:"Danach kannst du"}),
+          h("ul",{class:"explain"},
+            h("li",{text:"Mahlzeiten fotografieren, in einem Satz beschreiben, Barcodes scannen oder Lebensmittel suchen"}),
+            h("li",{text:"deinen Fortschritt mit Gewichtskurve, Wochenübersicht, Körpermaßen und Fotos verfolgen"}),
+            h("li",{text:"mit deinem Ernährungscoach chatten und dir einen Wochenplan mit Einkaufsliste erstellen lassen"}))),
+        h("button",{class:"primary block",onclick:()=>{Q.step=0; render();}}, "Quiz starten")));
+  }
+  const qs = activeQs(a);
+  if (Q.done){
+    const T = compute(a);
+    return h("div",{class:"wrap"}, header(),
+      h("div",{class:"quiz"},
+        h("span",{class:"label",text:"Dein Ergebnis · "+GOALS[a.goal]}),
+        h("div",{}, h("div",{class:"hero-num",text:fmt(T.kcal)}), h("span",{class:"muted",text:"kcal pro Tag"})),
+        h("div",{class:"targets num"},
+          h("div",{}, h("span",{class:"small p",text:"Protein"}), h("b",{text:T.protein+" g"})),
+          h("div",{}, h("span",{class:"small c",text:"Kohlenh."}), h("b",{text:T.carbs+" g"})),
+          h("div",{}, h("span",{class:"small f",text:"Fett"}), h("b",{text:T.fat+" g"}))),
+        h("div",{class:"card"}, h("h3",{text:"So kommt die Zahl zustande"}), h("ul",{class:"explain"}, T.explain.map(x=>h("li",{text:x})))),
+        h("div",{class:"card"}, h("h3",{text:"Tipps für dich"}), h("ul",{class:"explain"}, T.tips.map(x=>h("li",{text:x})))),
+        h("p",{class:"small muted",text:"Alle Werte sind Schätzungen. Trag dein Gewicht regelmäßig unter Fortschritt ein. Nach zwei bis drei Wochen schlägt Kalono dir Anpassungen vor. Bei Erkrankungen sprich vorher mit einer Ärztin oder einem Arzt."}),
+        h("div",{class:"row"},
+          h("button",{onclick:()=>{Q.done=false; Q.step=qs.length-1; render();}}, "Zurück"),
+          h("button",{class:"primary grow",onclick:async e=>{
+            e.currentTarget.disabled=true;
+            const prev = S.profile || {};
+            S.profile = {...prev, answers:a, targets:T, updated:Date.now(), adjust:0, lastAdjust:null, adjustLog:[], adaptSnooze:null, v2:true};
+            delete S.profile.history;
+            await Store.set("profile", S.profile);
+            if (!S.weights.some(x=>x.d===todayKey())) await setWeight(todayKey(), +a.weight);
+            S.quiz=null; S.tab="today"; S.sub=null; render();
+          }}, "Plan speichern und loslegen"))));
+  }
+  const step = Math.min(Q.step, qs.length-1);
+  const q = qs[step];
+  const qText = typeof q.q==="function"?q.q(a):q.q;
+  const opts = typeof q.opts==="function"?q.opts(a):q.opts;
+  const err = h("p",{class:"small warn"});
+  let inp = null;
+  const next = ()=>{
+    if (q.type==="num"){
+      const v = inp.value.trim();
+      if (v===""){ if(!q.optional){ err.textContent="Bitte eine Zahl eingeben."; return; } a[q.id]=null; }
+      else { const n=parseNum(v); if (!(n>=q.min && n<=q.max)){ err.textContent=`Bitte einen Wert zwischen ${q.min} und ${q.max} ${q.unit} eingeben.`; return; } a[q.id]=n; }
+    } else if (q.multi){ a[q.id]=a[q.id]||[]; }
+    else if (!a[q.id] || !opts.some(o=>o[0]===a[q.id])){ err.textContent="Bitte wähle eine Antwort."; return; }
+    if (q.id==="days"){
+      if (a.days==="d0"){ a.trainType="none"; a.trainDays=[]; }
+      else if (a.trainType==="none") delete a.trainType;
+      if (a.days==="d7") a.trainDays=[];
+    }
+    const nq = activeQs(a), idx = nq.indexOf(q);
+    if (idx>=nq.length-1) Q.done=true; else Q.step=idx+1;
+    render();
+  };
+  let body;
+  if (q.type==="num"){
+    inp = h("input",{id:"quiz-"+q.id,class:"bigin num",type:"text",inputmode:"decimal",value:a[q.id]!=null?String(a[q.id]).replace(".",","):"",placeholder:q.optional?"leer lassen, wenn unbekannt":"",onkeydown:e=>{if(e.key==="Enter")next();}});
+    body = h("div",{class:"unit"}, inp, h("span",{text:q.unit}));
+    setTimeout(()=>inp.focus({preventScroll:true}),30);
+  } else if (q.grid){
+    body = h("div",{class:"wk7"}, opts.map(([v,l,full])=>{ const on=(a[q.id]||[]).includes(v);
+      return h("button",{class:on?"on":"","aria-pressed":on?"true":"false","aria-label":full,onclick:()=>{ const set=new Set(a[q.id]||[]); set.has(v)?set.delete(v):set.add(v); a[q.id]=[...set].sort(); render(); }}, l); }));
+  } else {
+    body = h("div",{class:"opts"}, opts.map(([v,l,sub])=>{
+      const on = q.multi ? (a[q.id]||[]).includes(v) : a[q.id]===v;
+      return h("button",{class:"opt"+(on?" on":""),"aria-pressed":on?"true":"false",onclick:()=>{
+        if (q.multi){ const set=new Set(a[q.id]||[]); set.has(v)?set.delete(v):set.add(v); a[q.id]=[...set]; render(); }
+        else { a[q.id]=v; next(); }
+      }}, h("span",{text:l}), sub? h("small",{text:sub}):null);
+    }));
+  }
+  return h("div",{class:"wrap"}, header(h("span",{class:"small muted num",text:`Frage ${step+1} von ${qs.length}`})),
+    h("div",{class:"progress"}, h("i",{style:`width:${(step/qs.length*100).toFixed(1)}%`})),
+    h("div",{class:"quiz"},
+      h("h2",{text:qText}), q.sub? h("p",{class:"muted",text:q.sub}):null,
+      body, err,
+      h("div",{class:"row"},
+        h("button",{class:"ghost",onclick:()=>{ if(step===0){ if(S.profile){S.quiz=null;} else Q.step=-1; } else Q.step=step-1; render(); }}, step===0&&S.profile?"Abbrechen":"Zurück"),
+        (q.type==="num"||q.multi)? h("button",{class:"primary grow",onclick:next}, q.multi && !(a[q.id]||[]).length ? "Überspringen" : "Weiter"):null)));
+}
+
+/* ================= Start ================= */
+(async function start(){
+  await initCaps();
+  const keys = ["profile","recent","favorites","mymeals","weights","measures","photos","summary","chat","plan"];
+  try{
+    const v = Object.fromEntries((await Promise.all(keys.map(k=>Store.get(k)))).map((x,i)=>[keys[i],x]));
+    const list = x => Array.isArray(x?.items) ? x.items : [];
+    S.recent = list(v.recent); S.favorites = list(v.favorites); S.mymeals = list(v.mymeals); S.measures = list(v.measures); S.photos = list(v.photos);
+    S.chat = list(v.chat); S.plan = v.plan && Array.isArray(v.plan.recipes) ? v.plan : null;
+    S.weights = list(v.weights); sortWeights();
+    if (v.summary?.days) S.summary = v.summary.days;
+    if (v.profile?.answers){
+      S.profile = v.profile; S.profile.targets = compute(S.profile.answers);
+      if (!S.profile.v2){ // einmalige Übernahme aus der ersten Version
+        if (!v.weights){
+          (Array.isArray(v.profile.history) ? v.profile.history : []).forEach(x=>{ if (x?.t && x.weight){ const k = dayKey(new Date(x.t)); S.weights = S.weights.filter(y=>y.d!==k); S.weights.push({d:k, w:+x.weight}); } });
+          if (!S.weights.length && v.profile.answers.weight) S.weights.push({d:dayKey(new Date(v.profile.updated||Date.now())), w:+v.profile.answers.weight});
+          sortWeights(); if (S.weights.length) await saveList("weights", S.weights);
+        }
+        if (!v.summary){
+          const ks = [...Array(60)].map((_,i)=>dayKey(addDays(new Date(),-i)));
+          const docs = await Promise.all(ks.map(k=>Store.soft("day_"+k)));
+          docs.forEach((d,i)=>{ if (d?.entries?.length) S.summary[ks[i]] = summarize(ks[i], d.entries, d.type||null); });
+          await Store.set("summary",{days:S.summary});
+        }
+        S.profile.v2 = true; delete S.profile.history; await Store.set("profile", S.profile);
+      }
+    }
+    await loadDay();
+    await loadPhotoURLs();
+  }catch(e){
+    $app.replaceChildren(h("div",{class:"wrap"}, header(), h("div",{class:"card"}, h("h3",{text:"Deine Daten konnten nicht geladen werden"}),
+      h("p",{class:"muted",text:"Der Speicher auf diesem Gerät ist nicht erreichbar. Schließe Kalono und öffne die App erneut. Im privaten Safari-Modus kann Kalono nichts speichern."}))));
+    return;
+  }
+  render();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
