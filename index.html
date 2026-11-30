@@ -417,9 +417,72 @@ function makeSample(apiKey, model){
   run.limits = async ()=>({images:{maxCount:5, mediaTypes:["image/jpeg","image/png","image/webp","image/gif"]}});
   return run;
 }
+const GEMMA_MODELS = [["gemma-3-27b-it","Gemma 3 27B","Beste Qualität (Standard)"],["gemma-3-12b-it","Gemma 3 12B","Schneller"],["gemma-3-4b-it","Gemma 3 4B","Am schnellsten"]];
+const DEFAULT_GEMMA = "gemma-3-27b-it";
+function makeGemmaSample(apiKey, model){
+  async function run(input, opts={}){
+    const turns = typeof input==="string" ? [{role:"user", content:input}] : input.map(m=>({role:m.role, content:String(m.content)}));
+    const msgs = [];
+    for (const t of turns){ const last = msgs[msgs.length-1]; if (last && last.role===t.role) last.content += "\n\n"+t.content; else msgs.push({...t}); }
+    if (opts.jsonOut) msgs[msgs.length-1].content += "\n\nDeine Antwort wird maschinell gelesen: Gib ausschließlich das JSON aus, ohne Codeblock und ohne Text davor oder danach.";
+    const contents = msgs.map(m=>({role: m.role==="assistant" ? "model" : "user", parts:[{text:m.content}]}));
+    if (opts.images){
+      const imgs = Array.isArray(opts.images) ? opts.images : [...(opts.images.length!=null ? opts.images : [opts.images])];
+      const parts = await Promise.all(imgs.map(async b=>({inline_data:{mime_type:(b.type&&b.type.startsWith("image/"))?b.type:"image/jpeg", data:await blobToB64(b)}})));
+      const last = contents[contents.length-1]; last.parts = [...parts, ...last.parts];
+    }
+    const temperature = opts.jsonOut ? 0.3 : 0.7;
+    let acc = "", finish = null;
+    try{
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+        method:"POST", signal:opts.signal,
+        headers:{"content-type":"application/json", "x-goog-api-key":apiKey},
+        body:JSON.stringify({contents, generationConfig:{temperature, maxOutputTokens:8192}})
+      });
+      if (!res.ok){
+        let msg = res.statusText; try{ const j = await res.json(); msg = j?.error?.message || msg; }catch(e){}
+        const invalidKey = /API key not valid|API_KEY_INVALID/i.test(msg);
+        throw {code: (res.status===401||res.status===403||invalidKey) ? "auth" : res.status===429 ? "rate_limited" : res.status>=500 ? "overloaded" : "bad_request", message:msg};
+      }
+      const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+      for(;;){
+        const {done, value} = await reader.read(); if (done) break;
+        buf += dec.decode(value, {stream:true});
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0){
+          const line = buf.slice(0,i).trim(); buf = buf.slice(i+1);
+          if (!line.startsWith("data:")) continue;
+          let ev; try{ ev = JSON.parse(line.slice(5).trim()); }catch(e){ continue; }
+          if (ev.error) throw {code:"bad_request", message:ev.error.message};
+          const c = ev.candidates?.[0];
+          const delta = (c?.content?.parts||[]).map(x=>x.text||"").join("");
+          if (delta){ acc += delta; if (opts.onText) opts.onText({text:acc, delta}); }
+          if (c?.finishReason) finish = c.finishReason;
+          if (ev.promptFeedback?.blockReason) throw {code:"refusal", message:ev.promptFeedback.blockReason};
+        }
+      }
+      if (finish==="SAFETY" || finish==="PROHIBITED_CONTENT" || finish==="BLOCKLIST") throw {code:"refusal", message:finish};
+      return {text:acc, truncated: finish==="MAX_TOKENS"};
+    }catch(e){
+      const out = e?.code ? e : e?.name==="AbortError" ? {code:"cancelled"} : {code:"network", message:e?.message||String(e)};
+      if (acc) out.text = acc;
+      throw out;
+    }
+  }
+  run.json = async (input, opts={})=>{
+    const r = await run(input, {...opts, jsonOut:true});
+    const v = parseJsonLoose(r.text);
+    if (v===undefined || r.truncated) throw {code:"invalid_json", message:"Antwort war kein gültiges JSON", text:r.text};
+    return v;
+  };
+  run.limits = async ()=>({images:{maxCount:5, mediaTypes:["image/jpeg","image/png","image/webp"]}});
+  return run;
+}
 function configureAI(){
   const st = S.settings || {};
-  if (st.apiKey && window.Anthropic){ Sample = makeSample(st.apiKey, st.model || DEFAULT_MODEL); canImages = true; }
+  const provider = st.provider || (st.apiKey && !st.gemmaKey ? "claude" : "gemma");
+  if (provider==="gemma" && st.gemmaKey){ Sample = makeGemmaSample(st.gemmaKey, st.gemmaModel || DEFAULT_GEMMA); canImages = !/gemma-3-1b/.test(st.gemmaModel||""); }
+  else if (provider==="claude" && st.apiKey && window.Anthropic){ Sample = makeSample(st.apiKey, st.model || DEFAULT_MODEL); canImages = true; }
   else { Sample = null; canImages = false; }
 }
 async function initCaps(){
@@ -445,14 +508,14 @@ function aiError(e){
   const c = e?.code;
   if (c==="auth") return "Dein API-Schlüssel wurde nicht akzeptiert. Prüfe ihn unter Profil → KI-Einstellungen.";
   if (c==="network") return "Keine Verbindung. Die KI-Funktionen brauchen Internet, alles andere funktioniert auch offline.";
-  if (c==="overloaded") return "Claude ist gerade überlastet. Versuch es in ein paar Sekunden noch einmal.";
-  if (c==="refusal") return "Claude hat diese Anfrage abgelehnt. Formuliere sie bitte anders.";
+  if (c==="overloaded") return "Die KI ist gerade überlastet oder das Tageslimit ist erreicht. Versuch es später noch einmal.";
+  if (c==="refusal") return "Die KI hat diese Anfrage abgelehnt. Formuliere sie bitte anders.";
   if (c==="bad_request") return "Die Anfrage wurde abgelehnt: "+(e?.message||"unbekannter Grund")+". Prüfe dein Guthaben und den API-Schlüssel.";
   if (c==="rate_limited") return "Gerade zu viele Anfragen. Warte einen Moment und versuch es dann noch einmal.";
   if (c==="image_rejected") return "Das Bild konnte nicht gelesen werden. Versuch ein anderes Foto (JPG oder PNG).";
   if (c==="invalid_json") return "Die Antwort kam unvollständig an. Bitte noch einmal versuchen.";
   if (c==="cancelled") return "Abgebrochen.";
-  return "Claude hat nicht geantwortet ("+(e?.message||"unbekannter Fehler")+"). Bitte noch einmal versuchen.";
+  return "Die KI hat nicht geantwortet ("+(e?.message||"unbekannter Fehler")+"). Bitte noch einmal versuchen.";
 }
 async function toJpeg(file, max=1568){
   const url = URL.createObjectURL(file);
@@ -960,7 +1023,7 @@ function feedbackCard(){
   const fb = S.day.feedback, k = dayKey(S.date), isToday = k===todayKey();
   const out = h("div",{class:"stack"});
   const btn = h("button",{class: fb?"sm":"primary block", disabled:!Sample, onclick:async()=>{
-    btn.disabled = true; out.replaceChildren(spinnerRow("Claude schaut sich deinen Tag an …"));
+    btn.disabled = true; out.replaceChildren(spinnerRow("Die KI schaut sich deinen Tag an …"));
     const type = effType(k, S.day.type), T = dayTargets(type), t = totals(), a = S.profile.answers;
     const hour = new Date().getHours();
     const prompt = `Du bist ein ehrlicher, motivierender Ernährungscoach. Bewerte den Ernährungstag einer Person.
@@ -985,7 +1048,7 @@ Höchstens 3 Punkte pro Liste, Deutsch, duzen.`;
       fb.tomorrow ? h("div",{class:"note"}, h("strong",{text:isToday?"Tipp: ":"Tipp für den nächsten Tag: "}), fb.tomorrow) : null,
       fb.sig!==sig(S.day.entries) ? h("p",{class:"small muted",text:"Dein Tagebuch hat sich seit der Bewertung geändert."}) : null);
   } else {
-    put(out, h("p",{class:"small muted",text: Sample ? "Claude bewertet deinen Tag: was gut lief, was gefehlt hat und ein Tipp für morgen." : "Die Bewertung braucht Claude. Hinterlege dafür deinen API-Schlüssel unter Profil → KI-Einstellungen."}), btn);
+    put(out, h("p",{class:"small muted",text: Sample ? "Die KI bewertet deinen Tag: was gut lief, was gefehlt hat und ein Tipp für morgen." : "Die Bewertung braucht die KI. Richte sie unter Profil → KI-Einstellungen ein (Gemma ist kostenlos)."}), btn);
   }
   return h("div",{class:"card"}, h("h3",{text:"Tagesfeedback"}), out);
 }
@@ -1004,7 +1067,7 @@ function renderSuggest(){
   const have = h("input",{id:"sg-have",value:G.have,placeholder:"z. B. Hähnchen, Reis, Brokkoli oder „etwas Süßes“",oninput:e=>G.have=e.target.value});
   const go = h("button",{class:"primary block",onclick:()=>fetchSuggestions()}, svg(ICON.spark), G.results?"Neue Vorschläge":"Rezepte vorschlagen");
   async function fetchSuggestions(){
-    go.disabled = true; out.replaceChildren(spinnerRow("Claude sucht passende Rezepte … das dauert meist 10–30 Sekunden."));
+    go.disabled = true; out.replaceChildren(spinnerRow("Die KI sucht passende Rezepte … das dauert meist 10–30 Sekunden."));
     const kind = lowKcal ? "snack" : G.kind;
     const prompt = `Du bist Ernährungscoach und Koch. Schlage 3 unterschiedliche Rezepte vor, die man selbst kochen kann.
 Person: Ziel ${GOALS[a.goal]}, Ernährungsweise: ${optLabel("diet",a.diet)}.
@@ -1083,7 +1146,7 @@ function fileDrop(title, sub, onFile, kind){
   return h("label",{class:"drop"}, svg(kind==="barcode"?ICON.barcode:ICON.camera), h("strong",{text:title}), h("span",{class:"small muted",text:sub}), input);
 }
 function aiUnavailable(what){
-  return h("div",{class:"note stack"}, h("p",{}, h("strong",{text:(what||"Diese Funktion")+" braucht Claude. "}), "Hinterlege dafür einmal deinen Anthropic-API-Schlüssel. Die eingebaute Lebensmittelliste, der Barcode-Scanner und alle anderen Funktionen laufen auch ohne."),
+  return h("div",{class:"note stack"}, h("p",{}, h("strong",{text:(what||"Diese Funktion")+" braucht die KI. "}), "Richte sie einmal ein, mit Gemma von Google geht das kostenlos. Die eingebaute Lebensmittelliste, der Barcode-Scanner und alle anderen Funktionen laufen auch ohne."),
     h("button",{class:"sm",style:"align-self:flex-start",onclick:()=>{ S.tab="profile"; S.sub=null; render(); setTimeout(()=>document.getElementById("ai-card")?.scrollIntoView({block:"start"}),60); }},"KI einrichten"));
 }
 function photoPanel(){
@@ -1101,7 +1164,7 @@ function photoPanel(){
     go.disabled=false; out.replaceChildren();
   }, "photo");
   go.addEventListener("click", async()=>{
-    go.disabled=true; go.replaceChildren(h("span",{class:"spinner"}),"Claude schaut sich deinen Teller an …");
+    go.disabled=true; go.replaceChildren(h("span",{class:"spinner"}),"Die KI schaut sich deinen Teller an …");
     const prompt = `Du bist ein erfahrener Ernährungsberater. Auf dem Foto ist eine Mahlzeit oder ein Lebensmittel.
 Erkenne jede einzelne Komponente, schätze ihr Gewicht in Gramm (so wie sie auf dem Teller liegt) und berechne Kalorien und Makronährstoffe für genau diese Menge. Berücksichtige sichtbares Öl, Saucen und Toppings als eigene Komponenten. Nutze Teller, Besteck und Hände als Größenreferenz.
 ${note.value.trim()?`Hinweis der Person (hat Vorrang vor deiner Schätzung): ${note.value.trim().slice(0,500)}`:""}
@@ -1127,7 +1190,7 @@ function textPanel(){
   const out = h("div",{});
   const go = h("button",{class:"primary block",onclick:async()=>{
     const txt = ta.value.trim(); if (!txt) return toast("Schreib kurz, was du gegessen hast.");
-    go.disabled=true; out.replaceChildren(spinnerRow("Claude zerlegt deine Mahlzeit …"));
+    go.disabled=true; out.replaceChildren(spinnerRow("Die KI zerlegt deine Mahlzeit …"));
     const prompt = `Die Person beschreibt, was sie gegessen hat: "${txt.slice(0,1500)}"
 Zerlege das in einzelne Lebensmittel. Schätze für jedes die Menge in Gramm (nutze Angaben wie „2 Scheiben“, „1 EL“, „eine Handvoll“; ohne Angabe eine übliche Portion) und berechne Kalorien und Makros für genau diese Menge. Namen auf Deutsch, mit Zubereitungsform (roh/gekocht), wenn relevant.
 Antworte NUR mit JSON: {"items":[{"name":"","grams":0,"kcal":0,"protein":0,"carbs":0,"fat":0}],"hint":"kurzer Hinweis zu deinen Annahmen"}`;
@@ -1353,7 +1416,7 @@ function searchPanel(){
       itemsEditor(es.map(e=>({name:e.name, grams:num(e.grams)||100, per100: e.per100 || per100From(e, num(e.grams)||100)})), {source:"copy", title:"Übernehmen", note:"Die Einträge kommen in die oben gewählte Mahlzeit."})));
   };
   const askClaude = async term=>{
-    detail.replaceChildren(spinnerRow(`Claude schlägt „${term}“ nach …`)); res.replaceChildren();
+    detail.replaceChildren(spinnerRow(`Die KI schlägt „${term}“ nach …`)); res.replaceChildren();
     try{
       const r = await Sample.json(`Lebensmittel oder Gericht: "${term.slice(0,120)}".
 Gib typische Nährwerte pro 100 g für die verzehrfertige Form an (wenn der Begriff "roh" oder "trocken" enthält, für diese Form). Bei Gerichten (z. B. Döner, Lasagne) nimm ein durchschnittliches Rezept.
@@ -1402,8 +1465,8 @@ Antworte NUR mit JSON: {"name":"genauer deutscher Name","kcal":0,"protein":0,"ca
     if (recent.length) kids.push(section("Zuletzt gegessen"), ...recent.slice(0,term?5:8).map(r=>foodRow({...r})));
     if (local.length) kids.push(section("Lebensmittel"), ...local.slice(0,12).map(f=>foodRow(f)));
     if (term){
-      if (Sample) kids.push(h("button",{class:"food",style:"color:var(--accent);font-weight:600",onclick:()=>askClaude(q.value.trim())}, h("span",{text:`„${q.value.trim()}“ von Claude nachschlagen`}), h("span",{class:"k",text:"für alles andere"})));
-      else if (!local.length && !recent.length && !favs.length) kids.push(h("p",{class:"small muted",style:"padding:6px 12px",text:"Nicht in der eingebauten Liste. Mit API-Schlüssel (Profil → KI-Einstellungen) schlägt Claude jedes Lebensmittel nach."}));
+      if (Sample) kids.push(h("button",{class:"food",style:"color:var(--accent);font-weight:600",onclick:()=>askClaude(q.value.trim())}, h("span",{text:`„${q.value.trim()}“ von der KI nachschlagen`}), h("span",{class:"k",text:"für alles andere"})));
+      else if (!local.length && !recent.length && !favs.length) kids.push(h("p",{class:"small muted",style:"padding:6px 12px",text:"Nicht in der eingebauten Liste. Mit KI (Profil → KI-Einstellungen) lässt sich jedes Lebensmittel nachschlagen."}));
     }
     if (!term && !favs.length && !recent.length && !mine.length) kids.push(h("p",{class:"small muted",style:"padding:6px 12px",text:"Tippe zum Beispiel Spaghetti, Hähnchen, Skyr oder Banane. Danach gibst du einfach die Grammzahl ein."}));
     res.replaceChildren(...kids);
@@ -1451,7 +1514,7 @@ function renderRecipeBuilder(){
   const taOut = h("div",{});
   const parseBtn = h("button",{class:"block",disabled:!Sample,onclick:async()=>{
     const txt = ta.value.trim(); if (!txt) return toast("Tippe zuerst Zutaten ein.");
-    parseBtn.disabled=true; taOut.replaceChildren(spinnerRow("Claude erkennt die Zutaten …"));
+    parseBtn.disabled=true; taOut.replaceChildren(spinnerRow("Die KI erkennt die Zutaten …"));
     try{
       const r = await Sample.json(`Zutatenliste eines Rezepts: "${txt.slice(0,2000)}"
 Zerlege sie in einzelne Zutaten mit Menge in Gramm (rechne „1 Dose“, „1 Zwiebel“, „2 EL“ in übliche Gramm um) und berechne Kalorien und Makros für genau diese Menge im ROHEN Zustand.
@@ -1487,7 +1550,7 @@ Antworte NUR mit JSON: {"items":[{"name":"","grams":0,"kcal":0,"protein":0,"carb
       h("p",{class:"small muted",text:"Das Gewicht nach dem Kochen ist optional. Damit stimmt die Grammzahl pro Portion, wenn du später abwiegst."})),
     h("div",{class:"card"}, h("h3",{text:"Zutaten"}), list, sumBox),
     h("div",{class:"card"}, h("h3",{text:"Zutaten hinzufügen"}),
-      h("label",{class:"field",for:"rc-text"},"Eintippen (Claude rechnet die Mengen um)"), ta, parseBtn, taOut,
+      h("label",{class:"field",for:"rc-text"},"Eintippen (die KI rechnet die Mengen um)"), ta, parseBtn, taOut,
       h("span",{class:"label",text:"Oder aus der Liste"}), sq, sres),
     h("div",{class:"stack"}, h("button",{class:"primary block",onclick:()=>save(true)},"Speichern und 1 Portion eintragen"), h("button",{class:"block",onclick:()=>save(false)},"Nur speichern")));
 }
@@ -1806,7 +1869,7 @@ function chatView(msgs, {placeholder, onSend, busyRef}){
   const stopBtn = h("button",{"aria-label":"Stopp",hidden:true,onclick:()=>chatCtl?.abort()}, svg(ICON.stop));
   async function send(text){
     const txt = (text ?? ta.value).trim(); if (!txt || busyRef.busy) return;
-    if (!Sample){ toast("Der Coach braucht Claude. Hinterlege deinen API-Schlüssel unter Profil → KI-Einstellungen."); return; }
+    if (!Sample){ toast("Der Coach braucht die KI. Richte sie unter Profil → KI-Einstellungen ein (Gemma ist kostenlos)."); return; }
     ta.value=""; busyRef.busy = true; sendBtn.hidden = true; stopBtn.hidden = false;
     msgs.push({role:"user", content:txt});
     const pend = {role:"assistant", content:"", pending:true}; msgs.push(pend); draw();
@@ -1889,7 +1952,7 @@ Antworte NUR mit JSON in genau diesem Format:
 "slot" ist Frühstück, Mittagessen, Abendessen oder Snack. Höchstens 7 Zutaten-Zeilen und 4 Schritte pro Rezept, höchstens 30 Einkaufsposten, 7 Einträge in "days".`;
   planBusy.busy = true; btn.disabled = true;
   const ctl = new AbortController();
-  out.replaceChildren(h("div",{class:"card"}, spinnerRow("Claude erstellt deinen Plan … das kann bis zu einer Minute dauern."), h("button",{class:"ghost sm",style:"align-self:flex-start",onclick:()=>ctl.abort()},"Abbrechen")));
+  out.replaceChildren(h("div",{class:"card"}, spinnerRow("Die KI erstellt deinen Plan … das kann bis zu einer Minute dauern."), h("button",{class:"ghost sm",style:"align-self:flex-start",onclick:()=>ctl.abort()},"Abbrechen")));
   try{
     const r = await Sample.json(prompt, {modelTier:"default", cache:false, signal:ctl.signal});
     const recipes = (Array.isArray(r?.recipes)?r.recipes:[]).slice(0,10).map((x,i)=>({id:String(x.id||"r"+(i+1)), name:String(x.name||"Rezept").slice(0,80), slot:String(x.slot||"").slice(0,20), portions:num(x.portions)||1, minutes:num(x.minutes),
@@ -2007,35 +2070,71 @@ function renderProfile(){
 /* ---------------- KI-Einstellungen ---------------- */
 function aiCard(){
   const st = S.settings || {};
-  const key = h("input",{id:"api-key",class:"key-field",type:"password",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder: st.apiKey ? "Gespeichert: ••••"+st.apiKey.slice(-4) : "sk-ant-…","aria-label":"Anthropic-API-Schlüssel"});
-  const model = h("select",{id:"ai-model","aria-label":"Modell"}, MODELS.map(([id,l,d])=>h("option",{value:id, selected:(st.model||DEFAULT_MODEL)===id},`${l} · ${d}`)));
+  const provider = st.provider || (st.apiKey && !st.gemmaKey ? "claude" : "gemma");
+  let prov = provider;
   const status = h("div",{});
   const saveSettings = async patch=>{ S.settings = {...S.settings, ...patch}; await Store.set("settings", S.settings); configureAI(); };
-  const test = h("button",{class:"sm",disabled:!st.apiKey,onclick:async()=>{
+  const provSel = h("select",{id:"ai-provider","aria-label":"KI-Anbieter",onchange:e=>{ prov = e.target.value; drawFields(); }},
+    h("option",{value:"gemma",selected:provider==="gemma"},"Gemma von Google · kostenlos"),
+    h("option",{value:"claude",selected:provider==="claude"},"Claude von Anthropic · kostenpflichtig"));
+  const fields = h("div",{class:"stack"});
+  let keyIn, modelSel;
+  function drawFields(){
+    status.replaceChildren();
+    if (prov==="gemma"){
+      keyIn = h("input",{id:"gemma-key",class:"key-field",type:"password",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder: st.gemmaKey ? "Gespeichert: ••••"+st.gemmaKey.slice(-4) : "AIza…","aria-label":"Google-API-Schlüssel"});
+      const cur = st.gemmaModel || DEFAULT_GEMMA;
+      modelSel = h("select",{id:"gemma-model","aria-label":"Modell"}, GEMMA_MODELS.map(([id,l,d])=>h("option",{value:id,selected:cur===id},`${l} · ${d}`)), GEMMA_MODELS.some(m=>m[0]===cur)?null:h("option",{value:cur,selected:true},cur));
+      fields.replaceChildren(
+        h("p",{class:"small muted",text:"Gemma ist ein offenes KI-Modell von Google. Über Google AI Studio bekommst du einen kostenlosen Schlüssel. Es gibt ein Tageslimit an Anfragen, aber keine Kosten und keine Kreditkarte."}),
+        h("ol",{class:"install-steps"},
+          h("li",{text:"aistudio.google.com öffnen und mit deinem Google-Konto anmelden."}),
+          h("li",{text:"Auf „Get API key“ und dann „API-Schlüssel erstellen“ tippen."}),
+          h("li",{text:"Den Schlüssel (beginnt mit AIza) kopieren und hier einfügen."})),
+        h("label",{class:"field"},"Google-API-Schlüssel", keyIn),
+        h("label",{class:"field"},"Modell", modelSel),
+        h("p",{class:"small muted",text:"Hinweis: Im kostenlosen Tarif darf Google deine Anfragen (auch Essensfotos) zur Verbesserung seiner Dienste verwenden. Gemma ist etwas ungenauer als Claude, vor allem bei Fotos."}));
+    } else {
+      keyIn = h("input",{id:"api-key",class:"key-field",type:"password",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder: st.apiKey ? "Gespeichert: ••••"+st.apiKey.slice(-4) : "sk-ant-…","aria-label":"Anthropic-API-Schlüssel"});
+      modelSel = h("select",{id:"ai-model","aria-label":"Modell"}, MODELS.map(([id,l,d])=>h("option",{value:id, selected:(st.model||DEFAULT_MODEL)===id},`${l} · ${d}`)));
+      fields.replaceChildren(
+        h("p",{class:"small muted",text:"Claude ist genauer, kostet aber pro Anfrage ein paar Cent über dein Anthropic-Konto (platform.claude.com → Billing, API Keys)."}),
+        h("label",{class:"field"},"Anthropic-API-Schlüssel", keyIn),
+        h("label",{class:"field"},"Modell", modelSel));
+    }
+  }
+  drawFields();
+  const test = h("button",{class:"sm",onclick:async()=>{
     if (!Sample) return toast("Speichere zuerst einen Schlüssel.");
     test.disabled = true; status.replaceChildren(spinnerRow("Teste die Verbindung …"));
-    try{ const r = await Sample("Antworte nur mit dem Wort OK.", {modelTier:"quick"}); status.replaceChildren(h("p",{class:"small",style:"color:var(--good);font-weight:600",text:"Verbindung steht. Claude antwortet: "+r.text.slice(0,40)})); }
+    try{ const r = await Sample("Antworte nur mit dem Wort OK.", {modelTier:"quick"}); status.replaceChildren(h("p",{class:"small",style:"color:var(--good);font-weight:600",text:"Verbindung steht. Antwort: "+r.text.trim().slice(0,40)})); }
     catch(e){ status.replaceChildren(h("p",{class:"small warn",text:aiError(e)})); }
     test.disabled = false;
   }},"Verbindung testen");
+  const hasKey = provider==="gemma" ? !!st.gemmaKey : !!st.apiKey;
   return h("div",{class:"card",id:"ai-card"}, h("h3",{text:"KI-Einstellungen"}),
-    h("p",{class:"small muted",text:"Foto-Analyse, Texterkennung, Rezeptideen, Tagesfeedback, Coach und Wochenplan laufen über Claude. Dafür brauchst du einen eigenen API-Schlüssel von Anthropic. Jede Anfrage kostet ein paar Cent und wird über dein Anthropic-Konto abgerechnet."}),
-    h("ol",{class:"install-steps"},
-      h("li",{text:"Auf platform.claude.com anmelden oder ein Konto anlegen."}),
-      h("li",{text:"Unter Billing Guthaben aufladen und am besten ein monatliches Limit setzen."}),
-      h("li",{text:"Unter API Keys einen Schlüssel erstellen, kopieren und hier einfügen."})),
-    h("label",{class:"field"},"API-Schlüssel", key),
-    h("label",{class:"field"},"Modell", model),
+    h("p",{class:"small muted",text:"Foto-Analyse, Texterkennung, Rezeptideen, Tagesfeedback, Coach und Wochenplan nutzen eine KI. Wähle, welche."}),
+    h("label",{class:"field"},"KI-Anbieter", provSel),
+    fields,
     h("div",{class:"row wrapit"},
       h("button",{class:"primary sm",onclick:async()=>{
-        const v = key.value.trim();
-        if (v && !v.startsWith("sk-ant-")) return toast("Ein Anthropic-Schlüssel beginnt mit sk-ant-.");
-        await saveSettings({...(v?{apiKey:v}:{}), model:model.value}); render(); toast(v ? "Schlüssel gespeichert" : "Einstellungen gespeichert");
+        const v = keyIn.value.trim();
+        if (prov==="gemma"){
+          if (v && !v.startsWith("AIza")) return toast("Ein Google-Schlüssel beginnt mit AIza.");
+          if (!v && !st.gemmaKey) return toast("Füge zuerst deinen Google-Schlüssel ein.");
+          await saveSettings({provider:"gemma", ...(v?{gemmaKey:v}:{}), gemmaModel:modelSel.value});
+        } else {
+          if (v && !v.startsWith("sk-ant-")) return toast("Ein Anthropic-Schlüssel beginnt mit sk-ant-.");
+          if (!v && !st.apiKey) return toast("Füge zuerst deinen Anthropic-Schlüssel ein.");
+          await saveSettings({provider:"claude", ...(v?{apiKey:v}:{}), model:modelSel.value});
+        }
+        render(); toast("Gespeichert");
       }},"Speichern"),
       test,
-      st.apiKey ? h("button",{class:"ghost sm warn",onclick:async()=>{ const s2 = {...S.settings}; delete s2.apiKey; S.settings = s2; await Store.set("settings", s2); configureAI(); render(); toast("Schlüssel entfernt"); }},"Schlüssel entfernen") : null),
+      hasKey ? h("button",{class:"ghost sm warn",onclick:async()=>{ const s2 = {...S.settings}; if (provider==="gemma") delete s2.gemmaKey; else delete s2.apiKey; S.settings = s2; await Store.set("settings", s2); configureAI(); render(); toast("Schlüssel entfernt"); }},"Schlüssel entfernen") : null),
     status,
-    h("p",{class:"small muted",text:"Der Schlüssel bleibt nur auf diesem Handy und geht ausschließlich an die Anthropic-API. Er wird nicht in Datensicherungen gespeichert. Ohne Schlüssel funktionieren Tagebuch, Suche, Barcode-Scanner (über Open Food Facts), Fortschritt und alle Rechner trotzdem."}));
+    h("p",{class:"small muted",text: Sample ? `Aktiv: ${provider==="gemma" ? "Gemma ("+(st.gemmaModel||DEFAULT_GEMMA)+")" : "Claude ("+(st.model||DEFAULT_MODEL)+")"}.` : "Noch keine KI aktiv."}),
+    h("p",{class:"small muted",text:"Schlüssel bleiben nur auf diesem Handy und sind nicht in Datensicherungen enthalten. Ohne KI funktionieren Tagebuch, Suche, Barcode-Scanner, Fortschritt und alle Rechner trotzdem."}));
 }
 /* ---------------- Datensicherung ---------------- */
 async function exportData(){

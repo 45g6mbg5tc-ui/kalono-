@@ -1,5 +1,5 @@
 /* Kalono Service Worker: hält die App offline verfügbar. Anfragen an Claude und Open Food Facts gehen immer direkt ins Netz. */
-const VERSION = "kalono-v1";
+const VERSION = "kalono-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "vendor/anthropic-sdk.js", "vendor/zxing.min.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e=>{ e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())); });
